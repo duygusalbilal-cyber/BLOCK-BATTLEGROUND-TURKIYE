@@ -118,7 +118,8 @@
     let yy = Math.floor(y);
     while (yy > 0 && !O.dunya.kati(x, yy - 1, z)) yy--;
     while (O.dunya.kati(x, yy, z) && yy < O.dunya.H) yy++;
-    return yy;
+    const hs = O.dunya.yumusakYukseklik(x, z);
+    return hs !== null && Math.abs(hs - yy) < 1.6 ? hs : yy;
   };
   O.esyaBirak = function (x, y, z, e) {
     const S = O.dunya.S;
@@ -187,7 +188,7 @@
       if (BB.ayar.titresim && navigator.vibrate) try { navigator.vibrate(40); } catch (e) { /* */ }
       if (k) BB.Arayuz.hasarYonu(Math.atan2(k.x - h.x, k.z - h.z) + h.yaw);
       if (k && Math.hypot(k.x - h.x, k.z - h.z) > 70 && k.silah() && BB.SILAHLAR[k.silah().k].sinif === 'keskin') O.soyle('keskin', 20);
-      else O.soyle('atesAltinda', 14);
+      else if (k) O.soyle('atesAltinda', 14);
       if (h.hp < 30 && h.hp > 0) O.soyle('ilkyardim', 30);
     }
     if (k === O.oyuncu) { SES.isabet(kafa); BB.Arayuz.isabet(kafa); }

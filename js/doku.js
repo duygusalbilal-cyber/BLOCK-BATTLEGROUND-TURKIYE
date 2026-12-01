@@ -5,7 +5,7 @@
   const ADLAR = ['cimen_ust', 'cimen_yan', 'toprak', 'tas', 'kum', 'kar', 'kar_yan', 'kutuk_yan', 'kutuk_ust', 'yaprak',
     'su', 'tugla', 'kesme', 'kiremit', 'cam', 'tahta', 'mermer', 'tuf', 'cay', 'zeytin', 'beton', 'asfalt', 'kuru',
     'sandik_yan', 'sandik_ust', 'koyu_ahsap', 'kuruot_ust', 'kuruot_yan', 'mardin', 'cini', 'badana', 'anakaya',
-    'kerpic', 'kursun', 'yaprak_duz', 'zeytin_duz', 'govde', 'cam_yaprak'];
+    'kerpic', 'kursun', 'yaprak_duz', 'zeytin_duz', 'govde', 'cam_yaprak', 'cali_duz'];
   BB.TILE = {};
   ADLAR.forEach((t, i) => { BB.TILE[t] = i; });
 
@@ -85,7 +85,7 @@
       return nz([172, 136, 86], 10);
     };
     const P = {
-      cimen_ust: () => (r() < 0.1 ? nz([118, 146, 70], 8) : nz([98, 130, 58], 9)),
+      cimen_ust: (x, y) => nz([98 + Math.sin(x * 0.7 + y * 0.4) * 6, 130 + Math.cos(y * 0.6) * 6, 58], 4),
       cimen_yan: (x, y) => (y < 3 || (y === 3 && r() < 0.5) ? nz([98, 130, 58], 9) : toprak()),
       toprak: () => toprak(),
       tas: () => (r() < 0.1 ? nz([108, 106, 100], 6) : nz([130, 127, 120], 8)),
@@ -108,7 +108,8 @@
         const off = (Math.floor(y / 8) % 2) * 8;
         return (y % 8 === 7 || (x + off) % 16 === 15) ? nz([150, 140, 125], 5) : nz([192, 182, 160], 10);
       },
-      kiremit: (x, y) => {
+      kiremit: (x, y) => nz(y % 4 === 3 ? [140, 62, 42] : [176, 78, 52], 5),
+      kiremit_eski: (x, y) => {
         const l = y % 4, off = (Math.floor(y / 4) % 2) * 2, h = (x + off) % 4;
         const s = l === 3 ? -40 : (h === 0 ? -20 : 0);
         return nz([185 + s, 85 + s * 0.6, 55 + s * 0.4], 10);
@@ -158,7 +159,8 @@
       yaprak_duz: (x, y) => nz([60 + y, 96 + y, 44], 5),
       cam_yaprak: (x, y) => nz([40 + y * 0.6, 74 + y, 46], 5),
       zeytin_duz: (x, y) => nz([108 + y, 124 + y, 88], 5),
-      govde: (x) => nz(x % 5 === 0 ? [72, 56, 40] : [92, 72, 52], 4)
+      govde: (x) => nz(x % 5 === 0 ? [72, 56, 40] : [92, 72, 52], 4),
+      cali_duz: (x, y) => nz([66 + y, 108 + y, 48], 6)
     };
     ADLAR.forEach((ad, ti) => {
       const f = P[ad];

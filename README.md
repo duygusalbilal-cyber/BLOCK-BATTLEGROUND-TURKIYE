@@ -1,6 +1,6 @@
 # BLOCK BATTLEGROUND: TÜRKİYE
 
-**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.7).
+**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.8).
 
 Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
 
@@ -38,11 +38,11 @@ python3 -m http.server 8000
 
 Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki düğmeler.
 
-## Özellikler (v0.7)
+## Özellikler (v0.8)
 
 - **🌍 Gerçek coğrafya:** Akçakoca'yı seçersen gerçek Akçakoca kurulur: uydu verisinden arazi ve kıyı, OpenStreetMap'ten gerçek köyler (adlarıyla), yollar, ormanlar, dereler ve bina yoğunluğu. Veriler oyun açılırken cihazda indirilir; internet yoksa üretilmiş haritaya geçilir.
 - **PUBG tarzı maç akışı:** Uçaktan istediğin yerde atla; her haritanın kendi boyutu, süresi ve oyuncu sayısı var (ilçe ~10 dk/32 oyuncu, orta il ~15 dk/48 oyuncu, büyük il ~20 dk/60 oyuncu); 8 aşamalı güvenli bölge.
-- **PUBG tarzı arazi:** Zemin basamaklı değil, eğimli ve pürüzsüz; yürüyüş ve sürüş yamaçları akıcı izler. Ağaçlar düşük poligonlu çam, yapraklı ve zeytin modelleridir.
+- **PUBG tarzı görünüm:** Arazi tek parça pürüzsüz yüzey (blok yok), eğimli kiremit çatılar, yuvarlak çalılar, düşük poligonlu ağaçlar. Zemin basamaklı değil, eğimli ve pürüzsüz; yürüyüş ve sürüş yamaçları akıcı izler. Ağaçlar düşük poligonlu çam, yapraklı ve zeytin modelleridir.
 - **127 ilçe haritası:** Akçakoca, Mengen, Mudurnu, Ayvalık, Bodrum, Kaş, Çaykara (Uzungöl), Derinkuyu, Safranbolu, Amasra gibi öne çıkan ilçeler ayrı haritalar olarak oynanır. Harita ekranında il veya ilçe adıyla arama yapılabilir.
 - **Mobil:** Düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, Android'de tam ekran, iPhone'da “Ana Ekrana Ekle” ile tam ekran.
 - **81 il, 7 bölge:** Her bölgenin kendi arazi profili, mimari stili (Karadeniz ahşap evleri, İç Anadolu kerpiç, Ege/Akdeniz badanalı evler, Güneydoğu Mardin taşı, Doğu kesme taş…), hava durumu ve oyun senaryosu var. 81 haritanın hepsi birbirinden farklıdır (otomatik testle doğrulanır).

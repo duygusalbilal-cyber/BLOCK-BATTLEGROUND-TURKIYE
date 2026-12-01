@@ -1,4 +1,4 @@
-# Geliştirme Durumu — v0.7
+# Geliştirme Durumu — v0.8
 
 Proje belgesinin 15. maddesi gereği: **hiçbir özellik çalışıyormuş gibi gösterilmez.** Aşağıdaki tablo bu sürümde gerçekte neyin olduğunu gösterir.
 
@@ -9,7 +9,7 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 |---|---|---|
 | Gerçek zamanlı 3B motor | ✅ | Bağımlılıksız WebGL 1; telefonda ve bilgisayarda tarayıcıda çalışır |
 | Blok dünyası | ✅ | 160×160×64 blok harita, 16×16 parçalara bölünmüş ağ |
-| PUBG tarzı arazi | ✅ | Doğal zemin eğimli ve pürüzsüz çizilir, karakterler/araçlar yamaçları basamaksız izler; arazi üretimi yumuşatıldı; ağaçlar düşük poligonlu modeller (çam, yapraklı, zeytin), kesilebilir. Binalar blok yapıdadır |
+| PUBG tarzı arazi | ✅ | Arazi bloklardan değil tek parça pürüzsüz yüzey ağıyla çizilir (dik yamaçlar kaya dokulu), çatılar eğimli kırma çatı modelleri, çalılar yuvarlak modeller; doğal zemin eğimli ve pürüzsüz çizilir, karakterler/araçlar yamaçları basamaksız izler; arazi üretimi yumuşatıldı; ağaçlar düşük poligonlu modeller (çam, yapraklı, zeytin), kesilebilir. Binalar blok yapıdadır |
 | Dokular | ⚠️ | 29 blok türü için prosedürel 16 px dokular; yüksek çözünürlüklü doku yok |
 | Işıklandırma / gölge | ⚠️ | Köşe gölgelendirmesi (ambient occlusion) ve yüz bazlı ışık var; gerçek zamanlı gölge haritası yok |
 | Su, ateş, duman, sis, patlama | ⚠️ | Saydam su, parçacıklı patlama/duman, mesafe sisi; yansıma ve dalga yok |

@@ -148,7 +148,8 @@
     for (const e of yuk) { if (e <= 0) deniz = true; else { emin = Math.min(emin, e); emax = Math.max(emax, e); } }
     if (!isFinite(emin)) { emin = 0; emax = 1; }
     const taban = deniz ? 0 : emin;
-    const dikey = Math.max(15, (emax - taban) / (tavan - SU - 3));
+    // Gerçek oranlar: dikey ölçek yatayla aynı (sığmazsa sıkıştırılır)
+    const dikey = Math.max(olcek, (emax - taban) / (tavan - SU - 3));
     const hm = new Float32Array(S * S);
     for (let i = 0; i < S * S; i++) {
       const e = yuk[i];
@@ -176,8 +177,10 @@
         if (!el.geometry) continue;
         const p = el.geometry.map(g => enlemBoy(g.lat, g.lon));
         if (t.highway) {
-          const ana = /^(motorway|trunk|primary)$/.test(t.highway), orta = /^(secondary|tertiary|residential|unclassified)$/.test(t.highway);
-          for (let i = 1; i < p.length; i++) cizgi(yol, S, p[i - 1], p[i], ana || orta ? 1 : 2, ana ? 2 : 1);
+          // 1 blok = 25–42 m olduğundan yalnızca ana yollar çizilir (ara yollar haritayı kaplamasın)
+          const ana = /^(motorway|trunk|primary|secondary)$/.test(t.highway), orta = t.highway === 'tertiary';
+          if (!ana && !(orta && olcek <= 32)) continue;
+          for (let i = 1; i < p.length; i++) cizgi(yol, S, p[i - 1], p[i], 1, 1);
         } else if (t.waterway) {
           for (let i = 1; i < p.length; i++) cizgi(su, S, p[i - 1], p[i], 2, t.waterway === 'river' ? 2 : 1);
         } else if (t.natural === 'water') cokgen(su, S, p, 1);
