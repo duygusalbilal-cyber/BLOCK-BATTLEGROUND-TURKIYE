@@ -1,0 +1,101 @@
+"""Duman testi: oyunu headless Chrome'da açar, 81 ilin haritasını üretir, maç başlatır ve ekran görüntüsü alır.
+
+Kullanım:  python3 test/duman_testi.py   (proje kökünden; Playwright gerekir)
+"""
+import http.server, threading, functools, os, sys, json
+from playwright.sync_api import sync_playwright
+
+KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CIKTI = os.path.join(KOK, 'test', 'cikti')
+os.makedirs(CIKTI, exist_ok=True)
+
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=KOK)
+handler.log_message = lambda *a: None
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+
+hatalar = []
+with sync_playwright() as p:
+    kw = dict(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'])
+    if os.path.exists('/usr/bin/google-chrome'):
+        kw['executable_path'] = '/usr/bin/google-chrome'
+    tarayici = p.chromium.launch(**kw)
+    sayfa = tarayici.new_page(viewport={'width': 1280, 'height': 720})
+    sayfa.on('console', lambda m: hatalar.append(m.text) if m.type == 'error' else None)
+    sayfa.on('pageerror', lambda e: hatalar.append(str(e)))
+    sayfa.goto(URL)
+    sayfa.wait_for_selector('#ekran-ana:not(.gizli)', timeout=30000)
+    sayfa.wait_for_timeout(800)
+    sayfa.screenshot(path=os.path.join(CIKTI, '1_lobi.png'))
+
+    # 81 ilin tamamı için harita üretimi
+    sonuc = sayfa.evaluate('''() => {
+      const D = new BB.Dunya(); const r = [];
+      for (const b of BB.BOLGELER) for (const il of b.iller) {
+        const t = performance.now(); D.uret(il, b);
+        r.push({ il: il[1], ms: Math.round(performance.now() - t), loot: D.loot.length, yer: D.yerler.length, gizli: !!D.gizli });
+      }
+      return { sayi: BB.IL_SAYISI, r };
+    }''')
+    print('İl sayısı:', sonuc['sayi'])
+    gizlisiz = [x['il'] for x in sonuc['r'] if not x['gizli']]
+    print('Ortalama üretim süresi (ms):', sum(x['ms'] for x in sonuc['r']) // len(sonuc['r']))
+    print('Gizli alanı olmayan iller:', gizlisiz or 'yok')
+    imzalar = sayfa.evaluate('''() => { const D = new BB.Dunya(); const s = new Set();
+      for (const b of BB.BOLGELER) for (const il of b.iller) { D.uret(il, b); let h = 0; for (let i = 0; i < D.v.length; i += 97) h = (h * 31 + D.v[i]) | 0; s.add(h); }
+      return s.size; }''')
+    print('Birbirinden farklı harita sayısı:', imzalar)
+
+    def mac(plaka, mod, takim, ad):
+        sayfa.evaluate(f'BB.O.baslat({plaka}, "{mod}", {takim})')
+        sayfa.wait_for_function('BB.O.durum === "oyun"', timeout=60000)
+        sayfa.wait_for_timeout(2500)
+        sayfa.screenshot(path=os.path.join(CIKTI, ad + '_inis.png'))
+        # oyuncuyu yere indir ve ileri yürüt, ateş et
+        sayfa.evaluate('''() => { const p = BB.O.oyuncu; const D = BB.O.dunya;
+          p.parasut = false; p.y = D.ust[Math.floor(p.z) * D.S + Math.floor(p.x)] + 1.2; p.kamY = p.y + 1.6;
+          p.silahlar[0] = { k: 'M416', icinde: 30 }; p.mermi['5.56'] = 90; p.pitch = -0.15; }''')
+        sayfa.keyboard.down('KeyW'); sayfa.wait_for_timeout(1500); sayfa.keyboard.up('KeyW')
+        sayfa.evaluate('BB.Girdi.ates = true'); sayfa.wait_for_timeout(600); sayfa.evaluate('BB.Girdi.ates = false')
+        sayfa.wait_for_timeout(500)
+        sayfa.screenshot(path=os.path.join(CIKTI, ad + '_oyun.png'))
+        return sayfa.evaluate('''() => ({ fps: BB.Perf.olculenFps, durum: BB.O.durum, canli: BB.O.herkes.filter(o=>o.canli).length,
+          esya: BB.O.esyalar.length, mermi: BB.O.oyuncu.silahlar[0] && BB.O.oyuncu.silahlar[0].icinde, bolge: BB.O.bolge && BB.O.bolge.durum })''')
+
+    print('İstanbul BR solo:', mac(34, 'br', 1, '2_istanbul'))
+    print('Nevşehir BR takım:', mac(50, 'br', 4, '3_nevsehir'))
+    print('Rize inşa:', mac(53, 'insa', 1, '4_rize'))
+
+    # İnşa: blok kır / koy
+    r = sayfa.evaluate('''() => { const p = BB.O.oyuncu; p.mod = 'insa'; p.pitch = -1.2; return new Promise(res => {
+        BB.Girdi.ates = true; setTimeout(() => { BB.Girdi.ates = false; const once = !!p.hedefBlok;
+          BB.Girdi.koy = true; setTimeout(() => res({ hedef: once, kirilan: Object.values(p.bloklar).length }), 300); }, 800); }); }''')
+    print('İnşa testi:', r)
+    sayfa.screenshot(path=os.path.join(CIKTI, '5_insa.png'))
+
+    # 2 dakikalık hızlandırılmış BR simülasyonu (çökme kontrolü)
+    sayfa.evaluate('BB.O.baslat(6, "br", 2)')
+    sayfa.wait_for_function('BB.O.durum === "oyun"', timeout=60000)
+    sim = sayfa.evaluate('''() => { const O = BB.O; O.oyuncu.hp = 1e9; for (let i = 0; i < 60 * 240 && !O.bitti; i++) O.guncelle(1 / 60);
+      return { sure: Math.round(O.zaman), canli: O.herkes.filter(o => o.canli).length, faz: O.bolge.faz, bitti: O.bitti, ikmal: !!O.ikmal }; }''')
+    print('Ankara 240 sn simülasyon:', sim)
+    sayfa.wait_for_timeout(2000)
+    sayfa.screenshot(path=os.path.join(CIKTI, '6_ankara.png'))
+
+    # Mobil görünüm
+    mobil = tarayici.new_page(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True, device_scale_factor=2)
+    mobil.on('pageerror', lambda e: hatalar.append('mobil: ' + str(e)))
+    mobil.goto(URL)
+    mobil.wait_for_selector('#ekran-ana:not(.gizli)', timeout=30000)
+    mobil.wait_for_timeout(600)
+    mobil.screenshot(path=os.path.join(CIKTI, '7_mobil_lobi.png'))
+    mobil.evaluate('BB.O.baslat(61, "br", 1)')
+    mobil.wait_for_function('BB.O.durum === "oyun"', timeout=60000)
+    mobil.wait_for_timeout(2500)
+    mobil.screenshot(path=os.path.join(CIKTI, '8_mobil_oyun.png'))
+    tarayici.close()
+
+srv.shutdown()
+print('HATALAR:', json.dumps(hatalar, ensure_ascii=False, indent=1) if hatalar else 'yok')
+sys.exit(1 if hatalar else 0)
