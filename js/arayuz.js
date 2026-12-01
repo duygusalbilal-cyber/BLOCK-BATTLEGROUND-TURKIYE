@@ -7,6 +7,7 @@
   const UI = BB.Arayuz = {};
   let hudSayac = 0, aktifBolge = null, panelAcik = null, kilitIstegi = false;
   const dokunmatik = ('ontouchstart' in window) || matchMedia('(pointer: coarse)').matches;
+  UI.dokunmatik = dokunmatik;
 
   // ---------------- ETKİNLİKLER ----------------
   const MILLI = [
@@ -58,8 +59,8 @@
   UI.yukleniyor = function (m) { UI.goster('yukleniyor'); $('#yukleme-yazi').textContent = m; panelKapat(); };
 
   function haritaKart() {
-    const k = BB.IL[A.il];
-    $('#harita-kart').innerHTML = '<div class="plaka">' + String(k.il[0]).padStart(2, '0') + '</div><div><b>' + k.il[1] + '</b><small>' + k.bolge.ad + ' Bölgesi · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
+    const k = BB.haritaBul(A.il, A.ilce);
+    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + k.bolge.ad + ' Bölgesi · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
   }
   function modSecimi() {
     const m = A.mod === 'insa' ? 'insa' : A.dereceli ? 'dereceli' : 'br';
@@ -97,20 +98,47 @@
       d.onclick = () => bolgeSec(b);
       sek.appendChild(d);
     });
+    $('#harita-ara').value = '';
+    $('#harita-ara').oninput = e => haritaAra(e.target.value);
     bolgeSec(BB.IL[A.il].bolge);
+  }
+  function haritaSec(plaka, ilce) { A.il = plaka; A.ilce = ilce || ''; BB.ayarKaydet(); haritaKart(); UI.goster('ana'); }
+  function kart(plaka, ad, alt, secili, rozet, tikla) {
+    const d = document.createElement('button');
+    d.className = 'il' + (secili ? ' secili' : '');
+    d.innerHTML = '<span class="plaka">' + String(plaka).padStart(2, '0') + '</span><b>' + ad + (rozet ? ' <i class="rozet">' + rozet + '</i>' : '') + '</b><small>' + alt + '</small>';
+    d.onclick = tikla;
+    return d;
+  }
+  function ilKarti(il) {
+    const ilceler = BB.ILCELER[il[0]] || [];
+    return kart(il[0], il[1], il[3], il[0] === A.il, ilceler.length ? '+' + ilceler.length + ' ilçe' : '', () => ilceler.length ? ilceGoster(il) : haritaSec(il[0]));
+  }
+  function ilceGoster(il) {
+    const L = $('#il-liste'); L.innerHTML = '';
+    const geri = document.createElement('button'); geri.className = 'il-geri'; geri.textContent = '◀ ' + BB.IL[il[0]].bolge.ad + ' illerine dön';
+    geri.onclick = () => bolgeSec(BB.IL[il[0]].bolge);
+    L.appendChild(geri);
+    L.appendChild(kart(il[0], il[1] + ' (il merkezi)', il[3], il[0] === A.il && !A.ilce, '', () => haritaSec(il[0])));
+    for (const x of BB.ILCELER[il[0]]) L.appendChild(kart(il[0], x[0], x[2], il[0] === A.il && A.ilce === x[0], '', () => haritaSec(il[0], x[0])));
   }
   function bolgeSec(b) {
     aktifBolge = b;
     $$('#bolge-sekme button').forEach((d, i) => d.classList.toggle('secili', BB.BOLGELER[i] === b));
     $('#bolge-senaryo').textContent = 'Bölge senaryosu: ' + b.senaryo;
     const L = $('#il-liste'); L.innerHTML = '';
-    b.iller.slice().sort((x, y) => x[1].localeCompare(y[1], 'tr')).forEach(il => {
-      const d = document.createElement('button');
-      d.className = 'il' + (il[0] === A.il ? ' secili' : '');
-      d.innerHTML = '<span class="plaka">' + String(il[0]).padStart(2, '0') + '</span><b>' + il[1] + '</b><small>' + il[3] + '</small>';
-      d.onclick = () => { A.il = il[0]; BB.ayarKaydet(); haritaKart(); UI.goster('ana'); };
-      L.appendChild(d);
-    });
+    b.iller.slice().sort((x, y) => x[1].localeCompare(y[1], 'tr')).forEach(il => L.appendChild(ilKarti(il)));
+  }
+  function haritaAra(q) {
+    q = q.trim().toLocaleLowerCase('tr');
+    if (q.length < 2) { bolgeSec(aktifBolge || BB.IL[A.il].bolge); return; }
+    const L = $('#il-liste'); L.innerHTML = '';
+    let n = 0;
+    for (const b of BB.BOLGELER) for (const il of b.iller) {
+      if ((il[1] + ' ' + il[3]).toLocaleLowerCase('tr').includes(q)) { L.appendChild(ilKarti(il)); n++; }
+      for (const x of BB.ILCELER[il[0]] || []) if ((x[0] + ' ' + x[2]).toLocaleLowerCase('tr').includes(q)) { L.appendChild(kart(il[0], x[0] + ', ' + il[1], x[2], false, '', () => haritaSec(il[0], x[0]))); n++; }
+    }
+    if (!n) L.innerHTML = '<p class="not">Sonuç yok. Haritada henüz olmayan ilçeler ileride eklenecek.</p>';
   }
 
   // ---------------- AYARLAR ----------------
@@ -135,6 +163,14 @@
         <label>Fare hassasiyeti: <b id="v-has">${A.hassasiyet.toFixed(1)}</b></label><input type="range" id="a-has" min="0.2" max="3" step="0.1" value="${A.hassasiyet}">
         <label>Dokunmatik hassasiyet: <b id="v-dhas">${A.dokunHassasiyet.toFixed(1)}</b></label><input type="range" id="a-dhas" min="0.2" max="3" step="0.1" value="${A.dokunHassasiyet}">
       </section>
+      <section><h3>Mobil kontroller</h3>
+        <label>Düğme boyutu: <b id="v-dugme">${Math.round(A.dugme * 100)}</b>%</label><input type="range" id="a-dugme" min="0.75" max="1.35" step="0.05" value="${A.dugme}">
+        <label class="satir"><input type="checkbox" id="a-solates" ${A.solAtes ? 'checked' : ''}> Sol tarafta ikinci ateş düğmesi</label>
+        <label class="satir"><input type="checkbox" id="a-otoates" ${A.otoAtes ? 'checked' : ''}> Otomatik ateş (nişangâh düşmanın üzerindeyken)</label>
+        <label class="satir"><input type="checkbox" id="a-jiro" ${A.jiro ? 'checked' : ''}> Jiroskopla nişan (telefonu çevirerek bak)</label>
+        <label>Jiroskop hassasiyeti: <b id="v-jiro">${A.jiroHassasiyet.toFixed(1)}</b></label><input type="range" id="a-jirohas" min="0.3" max="3" step="0.1" value="${A.jiroHassasiyet}">
+        <label class="satir"><input type="checkbox" id="a-titresim" ${A.titresim ? 'checked' : ''}> Hasar alınca titreşim (Android)</label>
+      </section>
       <section><h3>Ses</h3>
         <label>Ses seviyesi: <b id="v-hacim">${Math.round(A.hacim * 100)}</b>%</label><input type="range" id="a-hacim" min="0" max="1" step="0.05" value="${A.hacim}">
         <label>Müzik (Hicaz makamından esinlenen özgün müzik): <b id="v-muzik">${Math.round(A.muzik * 100)}</b>%</label><input type="range" id="a-muzik" min="0" max="1" step="0.05" value="${A.muzik}">
@@ -158,6 +194,12 @@
     $('#a-dhas').oninput = e => { A.dokunHassasiyet = +e.target.value; $('#v-dhas').textContent = A.dokunHassasiyet.toFixed(1); kaydet(); };
     $('#a-hacim').oninput = e => { A.hacim = +e.target.value; SES.hacimAyarla(A.hacim); $('#v-hacim').textContent = Math.round(A.hacim * 100); kaydet(); };
     $('#a-muzik').oninput = e => { A.muzik = SES.muzikHacim = +e.target.value; SES.baslat(); SES.muzikAyarla(O.durum === 'menu' ? 'lobi' : 'oyun'); $('#v-muzik').textContent = Math.round(A.muzik * 100); kaydet(); };
+    $('#a-dugme').oninput = e => { A.dugme = +e.target.value; $('#v-dugme').textContent = Math.round(A.dugme * 100); UI.mobilUygula(); kaydet(); };
+    $('#a-solates').onchange = e => { A.solAtes = e.target.checked; UI.mobilUygula(); kaydet(); };
+    $('#a-otoates').onchange = e => { A.otoAtes = e.target.checked; kaydet(); };
+    $('#a-jiro').onchange = async e => { A.jiro = e.target.checked; if (A.jiro) { if (!(await jiroAc())) e.target.checked = false; } kaydet(); };
+    $('#a-jirohas').oninput = e => { A.jiroHassasiyet = +e.target.value; $('#v-jiro').textContent = A.jiroHassasiyet.toFixed(1); kaydet(); };
+    $('#a-titresim').onchange = e => { A.titresim = e.target.checked; kaydet(); };
     $('#a-ad').onchange = e => { A.ad = e.target.value.trim() || 'Oyuncu'; kaydet(); profil(); };
   }
 
@@ -252,7 +294,7 @@
     $('#hud').classList.remove('gizli');
     $('#dokunmatik').classList.toggle('gizli', !dokunmatik);
     $('#bolge-satir').style.display = O.mod === 'br' ? '' : 'none';
-    $('#hud-il').textContent = O.il[1] + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
+    $('#hud-il').textContent = O.tamAd + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
     $('#akis').innerHTML = '';
     if (!dokunmatik) { UI.toast('Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
     else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Paraşütle iniyorsun! Sol: hareket · Sağ: bakış' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
@@ -305,7 +347,7 @@
       <div class="ist"><div><b>${s.oldurme}</b>Öldürme</div><div><b>${s.hasar}</b>Hasar</div><div><b>${dk}:${String(sn).padStart(2, '0')}</b>Süre</div></div>
       ${s.odul ? '<div class="oduller">🪙 +' + s.odul.jeton + ' jeton · ⭐ +' + s.odul.xp + ' XP' + (s.dereceli ? ' · ' + (s.odul.rp >= 0 ? '+' : '') + s.odul.rp + ' RP (' + BB.Ilerleme.lig().ad + ')' : '') + (s.odul.seviyeAtladi ? '<br>🎖 Battle Pass seviye ' + s.odul.seviye + '!' : '') + (s.odul.tamam.length ? '<br>✅ ' + s.odul.tamam.join(' · ') : '') + '</div>' : ''}
       <button id="s-tekrar" class="buyuk">TEKRAR OYNA</button><button id="s-menu">Ana Menü</button></div>`;
-    $('#s-tekrar').onclick = () => { panelKapat(); O.baslat(A.il, A.mod, A.takim); };
+    $('#s-tekrar').onclick = () => { panelKapat(); O.baslat(A.il, A.mod, A.takim, A.ilce); };
     $('#s-menu').onclick = () => UI.anaMenu();
   };
 
@@ -379,7 +421,7 @@
   function buyukHarita() {
     if (panelAcik === 'harita') { panelKapat(); return; }
     panelAc('harita');
-    $('#panel-harita').innerHTML = '<div class="ust"><h2>' + O.il[1] + ' Haritası</h2><button class="kapat">✕</button></div><canvas id="buyuk-harita"></canvas>';
+    $('#panel-harita').innerHTML = '<div class="ust"><h2>' + O.tamAd + ' Haritası</h2><button class="kapat">✕</button></div><canvas id="buyuk-harita"></canvas>';
     $('#panel-harita .kapat').onclick = panelKapat;
     buyukHaritaCiz();
   }
@@ -479,7 +521,7 @@
     $('#parasut-ipucu').style.display = p.parasut ? 'block' : 'none';
     $('#dusmus-ipucu').style.display = p.dusmus ? 'block' : 'none';
     if (dokunmatik) {
-      $('[data-b="ates"]').textContent = p.mod === 'insa' ? '⛏' : '🔥';
+      $('[data-b="ates"]').textContent = $('[data-b="ates2"]').textContent = p.mod === 'insa' ? '⛏' : '🔥';
       $('[data-b="al"]').textContent = surus ? 'İN' : UI._istem && UI._istem.startsWith('BİN') ? 'BİN' : 'AL';
       $('[data-b="sarjor"]').textContent = surus ? '⛽' : 'R';
       $('[data-b="zipla"]').textContent = surus ? (p.arac.tur === 'helikopter' ? '⬆' : '⏹') : '⤒';
@@ -544,7 +586,7 @@
     const bak = new Map();
     const bas = (b, durum) => {
       switch (b) {
-        case 'ates': G.ates = durum; break;
+        case 'ates': case 'ates2': G.ates = durum; break;
         case 'zipla': G.zipla = durum; break;
         case 'alcal': G.alcal = durum; break;
         case 'al': G.alBasili = durum; if (durum) G.alIstek = true; break;
@@ -569,7 +611,7 @@
         if (el) {
           el.classList.add('basili'); el.dataset.id = t.identifier;
           bas(el.dataset.b, true);
-          if (el.dataset.b === 'ates') bak.set(t.identifier, { x: t.clientX, y: t.clientY });
+          if (el.dataset.b === 'ates' || el.dataset.b === 'ates2') bak.set(t.identifier, { x: t.clientX, y: t.clientY });
           continue;
         }
         if (t.clientX < innerWidth * 0.42 && joyId === null) {
@@ -606,6 +648,54 @@
     kok.addEventListener('touchend', bitir); kok.addEventListener('touchcancel', bitir);
   }
 
+  // ---------------- MOBİL ----------------
+  UI.mobilUygula = function () {
+    const k = $('#dokunmatik');
+    k.style.setProperty('--dk', A.dugme);
+    k.classList.toggle('sol-ates', !!A.solAtes);
+  };
+  let jiroAktif = false;
+  function jiroIslem(e) {
+    if (!A.jiro || O.durum !== 'oyun' || panelAcik) return;
+    const r = e.rotationRate; if (!r) return;
+    let dt = e.interval || 0.016; if (dt > 1) dt /= 1000;
+    const k = Math.PI / 180 * dt * A.jiroHassasiyet * 1.2;
+    const aci = (screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0);
+    const b = r.beta || 0, g = r.gamma || 0;
+    let yaw, pitch;
+    if (aci === 90) { yaw = b; pitch = -g; } else if (aci === 270 || aci === -90) { yaw = -b; pitch = g; } else { yaw = g; pitch = b; }
+    G.jiroYaw = (G.jiroYaw || 0) + yaw * k; G.jiroPitch = (G.jiroPitch || 0) + pitch * k;
+  }
+  async function jiroAc() {
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
+        const s = await DeviceMotionEvent.requestPermission();
+        if (s !== 'granted') { UI.toast('Jiroskop izni verilmedi'); A.jiro = false; BB.ayarKaydet(); return false; }
+      }
+      if (!('DeviceMotionEvent' in window)) { UI.toast('Bu cihaz jiroskobu desteklemiyor'); A.jiro = false; return false; }
+      if (!jiroAktif) { addEventListener('devicemotion', jiroIslem); jiroAktif = true; }
+      return true;
+    } catch (e) { UI.toast('Jiroskop açılamadı'); A.jiro = false; return false; }
+  }
+  function tamEkranKur() {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    const bagimsiz = navigator.standalone || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches;
+    const ip = $('#mobil-ipucu');
+    if (ios && !bagimsiz && !BB.depo.al('ipucuKapat', false)) {
+      ip.innerHTML = '📲 Tam ekran oynamak için Safari’de <b>Paylaş ⬆</b> → <b>Ana Ekrana Ekle</b> de. <button id="ipucu-kapat">✕</button>';
+      ip.classList.remove('gizli');
+      $('#ipucu-kapat').onclick = () => { ip.classList.add('gizli'); BB.depo.koy('ipucuKapat', true); };
+    }
+    const tb = $('#btn-tamekran');
+    if (document.fullscreenEnabled && !bagimsiz) {
+      tb.classList.remove('gizli');
+      tb.onclick = async () => {
+        try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* */ }
+        try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* desteklenmiyor */ }
+      };
+    }
+  }
+
   // ---------------- LOBİ ----------------
   function lobiKur() {
     const c = O.canvas;
@@ -639,11 +729,13 @@
     });
     $('#btn-oyna').onclick = () => {
       SES.baslat();
+      if (A.jiro && dokunmatik) jiroAc();
       if (!BB.Ilerleme.sahipKiyafet(A.kiyafet)) { A.kiyafet = 0; kiyafetGoster(); UI.toast('Kilitli kıyafet yerine Kurmay Yeşili giyildi'); }
-      O.baslat(A.il, A.mod, A.takim);
+      O.baslat(A.il, A.mod, A.takim, A.ilce);
     };
     $('#il-sayisi').textContent = BB.IL_SAYISI;
-    girdiKur(); dokunmatikKur(); lobiKur();
+    $('#ilce-sayisi').textContent = BB.ILCE_SAYISI;
+    girdiKur(); dokunmatikKur(); lobiKur(); UI.mobilUygula(); tamEkranKur();
     addEventListener('pointerdown', () => SES.baslat(), { once: true });
     addEventListener('keydown', () => SES.baslat(), { once: true });
     UI.goster('ana');

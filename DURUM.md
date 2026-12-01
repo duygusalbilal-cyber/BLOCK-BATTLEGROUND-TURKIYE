@@ -1,4 +1,4 @@
-# Geliştirme Durumu — v0.3
+# Geliştirme Durumu — v0.4
 
 Proje belgesinin 15. maddesi gereği: **hiçbir özellik çalışıyormuş gibi gösterilmez.** Aşağıdaki tablo bu sürümde gerçekte neyin olduğunu gösterir.
 
@@ -40,6 +40,7 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | Özellik | Durum | Not |
 |---|---|---|
 | 81 il ayrı ayrı tanımlı | ✅ | Her ilin plakası, bölgesi, özellik listesi ve tanımı var |
+| İlçe haritaları | ✅ | 127 öne çıkan ilçe (Akçakoca, Mengen, Ayvalık, Bodrum, Çaykara/Uzungöl, Derinkuyu…) ayrı harita olarak oynanır; arama ile bulunur. Türkiye'deki 973 ilçenin tamamı henüz yok |
 | 81 ilin tamamı oynanabilir | ✅ | Her il seçildiğinde kendi haritası üretilir; 81 haritanın birbirinden farklı olduğu testle doğrulanır |
 | Gerçek coğrafyadan esinlenme | ⚠️ | Boğaz, göl, kanyon, peribacası, traverten, çay terası, kale gibi öğeler var; şehirlerin gerçek sokak planı ya da ölçekli arazisi değil |
 | Gizli alanlar | ✅ | Her haritada çini döşeli gizli oda ve nadir sandık |
@@ -85,6 +86,7 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | Gerçek parayla ödeme | ❌ | Ödeme şirketi ve şirket hesabı gerektirir |
 | Android / iOS | ⚠️ | Tarayıcıdan ve “Ana ekrana ekle” ile tam ekran; mağaza uygulaması paketi yok |
 | Dokunmatik + klavye/fare | ✅ | |
+| Mobil uyarlama | ✅ | Dikey/yatay düzen, düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, titreşim (Android), tam ekran (Android) ve “Ana Ekrana Ekle” ipucu (iPhone); telefonlarda kalite en fazla Orta önerilir |
 | Otomatik test | ✅ | `test/duman_testi.py` |
 
 ## Yol haritası (önerilen sıra)

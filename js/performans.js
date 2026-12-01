@@ -45,7 +45,9 @@
     if (bellek >= 6) puan += 2; else if (bellek >= 4) puan += 1;
     if (/Adreno.*(7[3-9]\d|8\d\d)|Mali-G7[1-9]|Mali-G[7-9]\d\d|Immortalis|Apple (GPU|M\d)|RTX|GTX 1[06-9]|Radeon RX|Arc/i.test(gpu)) puan += 2;
     if (mobil) puan -= 1;
-    const kalite = puan >= 5 ? 'ultra' : puan >= 3 ? 'yuksek' : puan >= 1 ? 'orta' : 'dusuk';
+    let kalite = puan >= 5 ? 'ultra' : puan >= 3 ? 'yuksek' : puan >= 1 ? 'orta' : 'dusuk';
+    // Telefonlarda ısınmayı ve pil tüketimini azaltmak için en fazla 'Orta' önerilir
+    if (mobil && (kalite === 'ultra' || kalite === 'yuksek')) kalite = 'orta';
     P.cihaz = { mobil, cekirdek, bellek, gpu, puan, kalite };
     return P.cihaz;
   };

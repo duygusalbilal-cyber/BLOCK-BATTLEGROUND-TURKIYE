@@ -1,6 +1,6 @@
 # BLOCK BATTLEGROUND: TÜRKİYE
 
-**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.3).
+**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.4).
 
 Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
 
@@ -38,8 +38,10 @@ python3 -m http.server 8000
 
 Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki düğmeler.
 
-## Özellikler (v0.3)
+## Özellikler (v0.4)
 
+- **127 ilçe haritası:** Akçakoca, Mengen, Mudurnu, Ayvalık, Bodrum, Kaş, Çaykara (Uzungöl), Derinkuyu, Safranbolu, Amasra gibi öne çıkan ilçeler ayrı haritalar olarak oynanır. Harita ekranında il veya ilçe adıyla arama yapılabilir.
+- **Mobil:** Düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, Android'de tam ekran, iPhone'da “Ana Ekrana Ekle” ile tam ekran.
 - **81 il, 7 bölge:** Her bölgenin kendi arazi profili, mimari stili (Karadeniz ahşap evleri, İç Anadolu kerpiç, Ege/Akdeniz badanalı evler, Güneydoğu Mardin taşı, Doğu kesme taş…), hava durumu ve oyun senaryosu var. 81 haritanın hepsi birbirinden farklıdır (otomatik testle doğrulanır).
 - **Şehre özgü alanlar:** Boğaz ve köprü (İstanbul, Çanakkale), peribacaları ve yeraltı şehri (Nevşehir, Niğde), travertenler (Denizli), çay terasları (Rize), Van Gölü, kaleler, antik kentler, han ve çarşı, liman, sanayi bölgesi, maden ocağı. Her haritada bir **gizli oda** bulunur.
 - **Battle Royale:** Paraşütle iniş, ganimet, 6 aşamada daralan güvenli bölge, ikmal paketi, 10 silah (AKM, M416, SCAR-L, AUG, AWM, Kar98K, M24, UZI, Vector, UMP45), yelek, kask, ilk yardım, el bombası. Solo, İkili ve Takım (4 kişi) modları.
@@ -60,6 +62,7 @@ index.html            Giriş sayfası ve arayüz iskeleti
 css/stil.css          Arayüz stilleri (masaüstü + mobil)
 js/cekirdek.js        Matematik, gürültü, kayıt yardımcıları
 js/veri/iller.js      7 bölge, 81 il ve harita özellikleri
+js/veri/ilceler.js    Öne çıkan ilçeler (ayrı haritalar)
 js/doku.js            Prosedürel blok dokuları ve blok tanımları
 js/cizim.js           WebGL çizim katmanı
 js/dunya.js           Harita üretimi, blok ağı, ışın izleme

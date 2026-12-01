@@ -284,6 +284,38 @@ h1 span{display:block;color:var(--kirmizi);font-size:.62em;letter-spacing:.35em;
   #etkinlik-bant{font-size:.68rem;max-width:40vw;padding:5px 8px}
 }
 
+/* v0.4: mobil uyarlama */
+body{-webkit-touch-callout:none;overscroll-behavior:none}
+#dokunmatik button{scale:var(--dk,1)}
+#dokunmatik .d-ates2{display:none;width:64px;height:64px;left:max(18px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 190px);font-size:1.4rem}
+#dokunmatik.sol-ates .d-ates2{display:flex}
+#dokunmatik.surus .d-ates2{display:none!important}
+#mobil-ipucu{position:absolute;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));background:rgba(20,40,80,.95);border:1px solid var(--cizgi);padding:8px 10px;border-radius:10px;font-size:.8rem;z-index:3;max-width:min(520px,92vw);display:flex;align-items:center;gap:8px}
+#mobil-ipucu button{padding:2px 8px}
+#btn-tamekran{position:absolute;left:24px;top:calc(max(16px,env(safe-area-inset-top)) + 90px);padding:6px 10px;font-size:.8rem}
+.ara{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--cizgi);background:#0005;color:inherit;font:inherit;font-size:16px;margin-bottom:10px}
+.il-geri{grid-column:1/-1;text-align:left}
+.rozet{font-style:normal;font-size:.7rem;background:var(--kirmizi);border-radius:8px;padding:1px 6px;margin-left:4px;vertical-align:middle}
+@media (orientation:portrait) and (max-width:700px){
+  #dokunmatik .d-ates2{left:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 170px)}
+  #mobil-ipucu{top:auto;bottom:calc(100% - 210px)}
+}
+@media (max-height:500px){ #btn-tamekran{top:auto;bottom:12px;left:auto;right:calc(min(340px,48vw) + 24px)} }
+#mobil-ipucu{display:block;text-align:left}
+#mobil-ipucu button{float:right;margin-left:8px}
+@media (orientation:portrait) and (max-width:700px){
+  #etkinlik-bant{top:calc(max(16px,env(safe-area-inset-top)) + 92px);bottom:auto;left:12px;right:12px;max-width:none;font-size:.78rem}
+  #mobil-ipucu{top:calc(max(16px,env(safe-area-inset-top)) + 150px);bottom:auto;left:12px;right:12px;transform:none;max-width:none}
+  #btn-tamekran{top:max(16px,env(safe-area-inset-top));right:12px;left:auto;bottom:auto}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #mobil-ipucu{top:auto;bottom:12px;max-width:28vw;font-size:.68rem}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #mobil-ipucu{left:46%;max-width:22vw}
+  #btn-tamekran{top:calc(max(12px,env(safe-area-inset-top)) + 58px);left:24px;right:auto;bottom:auto}
+}
+
 </style>
 </head>
 <body>
@@ -293,8 +325,10 @@ h1 span{display:block;color:var(--kirmizi);font-size:.62em;letter-spacing:.35em;
 
 <!-- ANA MENÜ / LOBİ -->
 <div id="ekran-ana" class="ekran gizli">
-  <header class="logo"><h1>BLOCK BATTLEGROUND<span>TÜRKİYE</span></h1><p><b id="il-sayisi">81</b> il · 7 bölge · blok tabanlı Battle Royale</p></header>
+  <header class="logo"><h1>BLOCK BATTLEGROUND<span>TÜRKİYE</span></h1><p><b id="il-sayisi">81</b> il · <b id="ilce-sayisi">0</b> ilçe · 7 bölge · blok tabanlı Battle Royale</p></header>
   <div id="etkinlik-bant"></div>
+  <div id="mobil-ipucu" class="gizli"></div>
+  <button id="btn-tamekran" class="gizli">⛶ Tam ekran</button>
   <nav class="ana-menu">
     <div id="harita-kart" class="harita-kart" role="button" tabindex="0"></div>
     <div class="secim"><button data-mod="br">Battle Royale</button><button data-mod="dereceli">Dereceli</button><button data-mod="insa">Serbest İnşa</button></div>
@@ -314,7 +348,8 @@ h1 span{display:block;color:var(--kirmizi);font-size:.62em;letter-spacing:.35em;
 
 <!-- HARİTA SEÇİMİ -->
 <div id="ekran-harita" class="ekran gizli sayfa">
-  <div class="ust"><button class="geri">◀ Geri</button><h2>Harita Seç — 81 İl</h2></div>
+  <div class="ust"><button class="geri">◀ Geri</button><h2>Harita Seç — 81 İl ve İlçeler</h2></div>
+  <input id="harita-ara" class="ara" type="search" placeholder="İl veya ilçe ara (ör. Akçakoca, Bodrum, Uzungöl)" autocomplete="off">
   <div id="bolge-sekme" class="sekme"></div>
   <p id="bolge-senaryo" class="not"></p>
   <div id="il-liste" class="il-liste"></div>
@@ -360,10 +395,11 @@ h1 span{display:block;color:var(--kirmizi);font-size:.62em;letter-spacing:.35em;
 <div id="ekran-durum" class="ekran gizli sayfa">
   <div class="ust"><button class="geri">◀ Geri</button><h2>Geliştirme Durumu</h2></div>
   <div class="metin">
-    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.3)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
+    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.4)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
     <h3>✅ Çalışan</h3>
     <ul>
-      <li>81 ilin tamamı seçilebilir ve oynanabilir; her il, bölge profili ve özelliklerine göre ayrı bir harita üretir</li>
+      <li>81 ilin tamamı ve 127 öne çıkan ilçe ayrı haritalar olarak oynanabilir; il/ilçe araması</li>
+      <li>Mobil: düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, tam ekran</li>
       <li>Blok kırma/koyma, kaynak toplama, üretim, sandıklar, el bombasıyla yapı hasarı</li>
       <li>Battle Royale: paraşüt, ganimet, daralan bölge, ikmal paketi, 10 silah, zırh, ilk yardım</li>
       <li>Yapay zekâ rakipler; İkili/Takım modunda bot takım arkadaşları, canlandırma, hızlı mesaj komutları</li>
@@ -446,6 +482,7 @@ h1 span{display:block;color:var(--kirmizi);font-size:.62em;letter-spacing:.35em;
   <div id="joy"><div id="joy-top"></div></div>
   <div class="ust-dugmeler"><button data-b="envanter">🎒</button><button data-b="harita">🗺</button><button data-b="mesaj">💬</button><button data-b="duraklat">⏸</button></div>
   <button data-b="ates" class="d-ates">🔥</button>
+  <button data-b="ates2" class="d-ates2">🔥</button>
   <button data-b="nisan" class="d-nisan">🎯</button>
   <button data-b="zipla" class="d-zipla">⤒</button>
   <button data-b="sarjor" class="d-sarjor">R</button>
@@ -766,6 +803,98 @@ BB.IL_SAYISI = Object.keys(BB.IL).length; // 81 olmalı
 // Haritada özel adla gösterilen yeraltı alanları
 BB.YERALTI_ADI = { 50: 'Yeraltı Şehri', 51: 'Yeraltı Şehri', 67: 'Maden Ocağı', 18: 'Tuz Mağarası', 29: 'Mağara' };
 BB.KOPRU_ADI = { 34: 'Boğaz Köprüsü', 17: '1915 Çanakkale Köprüsü' };
+
+</script>
+<script>
+'use strict';
+// Öne çıkan ilçeler: her biri il haritasından farklı, kendi özellikleriyle üretilen ayrı bir haritadır.
+// Biçim: plaka -> [[ilçe adı, [harita özellikleri], kısa tanım], ...]
+BB.ILCELER = {
+  1: [['Kozan', ['kale', 'dag'], 'Kozan Kalesi ve Toros eteği'], ['Karataş', ['sahil', 'ova'], 'Akdeniz kıyısı ve sahil köyleri'], ['Ceyhan', ['nehir', 'ova'], 'Ceyhan Nehri ve verimli ova']],
+  2: [['Kâhta', ['antik', 'dag', 'gol'], 'Nemrut Dağı yolu ve baraj gölü']],
+  3: [['Sandıklı', ['ova', 'koy'], 'Kaplıcalar ve geniş ova'], ['Dinar', ['ova', 'nehir'], 'Ova ve su kaynakları']],
+  4: [['Doğubayazıt', ['dag', 'kale', 'karli'], 'İshak Paşa Sarayı ve Ağrı Dağı eteği']],
+  5: [['Merzifon', ['ova', 'sehir'], 'Geniş ova ve tarihî çarşı']],
+  6: [['Beypazarı', ['koy', 'kanyon'], 'Tarihî konaklar ve vadiler'], ['Polatlı', ['ova', 'antik'], 'Gordion antik kenti ve ova'], ['Kızılcahamam', ['orman', 'dag'], 'Soğuksu ormanları ve kaplıcalar']],
+  7: [['Alanya', ['sahil', 'kale', 'sehir'], 'Alanya Kalesi ve plajlar'], ['Kaş', ['yarimada', 'antik'], 'Koylar ve antik tiyatro'], ['Manavgat', ['sahil', 'nehir', 'antik'], 'Manavgat Şelalesi ve Side antik kenti'], ['Kemer', ['sahil', 'dag', 'orman'], 'Toroslar denize iniyor']],
+  8: [['Hopa', ['sahil', 'dag', 'cay'], 'Karadeniz kıyısı ve çay bahçeleri'], ['Şavşat', ['orman', 'gol', 'dag'], 'Karagöl ve ahşap köyler'], ['Yusufeli', ['kanyon', 'nehir', 'dag'], 'Çoruh vadisi']],
+  9: [['Kuşadası', ['sahil', 'liman', 'sehir'], 'Liman ve tatil kıyıları'], ['Didim', ['sahil', 'antik'], 'Apollon Tapınağı ve plajlar']],
+  10: [['Ayvalık', ['sahil', 'zeytin', 'sehir'], 'Taş evler, zeytinlikler ve adalar'], ['Edremit', ['zeytin', 'dag', 'sahil'], 'Kaz Dağları ve körfez'], ['Bandırma', ['liman', 'sanayi', 'sahil'], 'Liman şehri ve sanayi']],
+  11: [['Söğüt', ['koy', 'orman'], 'Tarihî kasaba ve köyler']],
+  13: [['Ahlat', ['gol', 'antik'], 'Selçuklu mezar taşları ve Van Gölü kıyısı'], ['Tatvan', ['gol', 'dag', 'liman'], 'Nemrut kalderası ve iskele']],
+  14: [['Mengen', ['orman', 'koy'], 'Aşçılar diyarı ve ormanlar'], ['Mudurnu', ['koy', 'orman'], 'Tarihî ahşap evler'], ['Göynük', ['koy', 'orman', 'gol'], 'Ahşap evler ve Çubuk Gölü'], ['Gerede', ['ova', 'dag'], 'Yayla ve geçit yolu']],
+  15: [['Ağlasun', ['antik', 'dag'], 'Sagalassos antik kenti']],
+  16: [['İznik', ['gol', 'antik', 'kale'], 'İznik Gölü, surlar ve çini'], ['Mudanya', ['sahil', 'liman'], 'Marmara kıyısı'], ['İnegöl', ['ova', 'sanayi'], 'Ova ve mobilya sanayisi']],
+  17: [['Gelibolu', ['yarimada', 'orman', 'liman'], 'Tarihî yarımada ve kıyılar'], ['Bozcaada', ['yarimada', 'kale'], 'Ada, kale ve bağlar'], ['Ayvacık', ['sahil', 'antik', 'zeytin'], 'Assos antik kenti']],
+  18: [['Ilgaz', ['dag', 'orman', 'kar'], 'Ilgaz Dağı ve kayak merkezi']],
+  19: [['Boğazkale', ['antik', 'dag'], 'Hitit başkenti Hattuşa']],
+  20: [['Buldan', ['koy', 'dag'], 'Dokuma evleri ve dağ yamaçları']],
+  21: [['Eğil', ['kale', 'gol'], 'Eğil Kalesi ve baraj gölü']],
+  22: [['Enez', ['sahil', 'kale', 'nehir'], 'Enez Kalesi ve Meriç deltası'], ['Keşan', ['ova', 'sehir'], 'Trakya ovası']],
+  23: [['Keban', ['gol', 'dag'], 'Keban Barajı gölü']],
+  24: [['Kemaliye', ['kanyon', 'nehir', 'koy'], 'Karanlık Kanyon ve taş yol']],
+  25: [['Tortum', ['dag', 'gol', 'kanyon'], 'Tortum Şelalesi ve gölü']],
+  26: [['Sivrihisar', ['kale', 'ova'], 'Kayalık tepeler ve kale']],
+  27: [['Nizip', ['nehir', 'antik'], 'Fırat kıyısı ve Zeugma']],
+  28: [['Tirebolu', ['sahil', 'kale', 'findik'], 'Kıyı kalesi ve fındık bahçeleri']],
+  29: [['Torul', ['kanyon', 'kale'], 'Torul Kalesi ve vadi']],
+  30: [['Yüksekova', ['ova', 'dag', 'karli'], 'Yüksek ova ve karlı dağlar']],
+  31: [['İskenderun', ['sahil', 'liman', 'sehir'], 'Körfez ve liman'], ['Samandağ', ['sahil', 'ova'], 'Uzun kumsal ve ova']],
+  32: [['Eğirdir', ['gol', 'kale', 'dag'], 'Göl kıyısında yarımada kasabası']],
+  33: [['Silifke', ['sahil', 'kale', 'nehir'], 'Göksu deltası ve kale'], ['Tarsus', ['sehir', 'antik', 'ova'], 'Tarihî şehir ve şelale'], ['Anamur', ['sahil', 'kale'], 'Mamure Kalesi ve muz bahçeleri']],
+  34: [['Şile', ['sahil', 'orman'], 'Karadeniz kıyısı ve fener'], ['Adalar', ['yarimada', 'orman'], 'Ahşap köşkler ve çam ormanları'], ['Beykoz', ['bogaz', 'orman'], 'Boğaz kıyısı ve korular'], ['Silivri', ['sahil', 'ova'], 'Marmara kıyısı ve ova']],
+  35: [['Çeşme', ['yarimada', 'kale'], 'Çeşme Kalesi ve rüzgârlı koylar'], ['Selçuk', ['antik', 'ova'], 'Efes antik kenti'], ['Foça', ['sahil', 'kale', 'liman'], 'Kıyı kalesi ve liman'], ['Bergama', ['antik', 'kale', 'dag'], 'Bergama akropolü']],
+  36: [['Sarıkamış', ['orman', 'karli', 'dag'], 'Sarıçam ormanları ve kayak']],
+  37: [['İnebolu', ['sahil', 'liman'], 'Liman kasabası'], ['Pınarbaşı', ['kanyon', 'orman'], 'Valla ve Horma kanyonları']],
+  38: [['Yahyalı', ['kanyon', 'dag'], 'Kapuzbaşı şelaleleri']],
+  39: [['Demirköy', ['sahil', 'orman', 'gol'], 'İğneada longoz ormanları'], ['Vize', ['antik', 'orman'], 'Tarihî kasaba ve ormanlar']],
+  40: [['Kaman', ['ova', 'antik'], 'Kalehöyük kazı alanı']],
+  41: [['Kartepe', ['dag', 'orman', 'kar'], 'Kayak merkezi ve ormanlar'], ['Gebze', ['sanayi', 'sehir'], 'Sanayi şehri']],
+  42: [['Beyşehir', ['gol', 'antik'], 'Beyşehir Gölü ve tarihî yapılar'], ['Akşehir', ['gol', 'dag'], 'Nasreddin Hoca’nın şehri'], ['Çumra', ['antik', 'ova'], 'Çatalhöyük']],
+  43: [['Çavdarhisar', ['antik', 'ova'], 'Aizanoi antik kenti']],
+  44: [['Darende', ['kanyon', 'nehir'], 'Tohma Kanyonu']],
+  45: [['Kula', ['dag', 'koy'], 'Volkanik arazi ve tarihî evler']],
+  46: [['Elbistan', ['ova', 'sanayi'], 'Geniş ova']],
+  47: [['Midyat', ['tasyamac', 'kale', 'antik'], 'Taş konaklar ve telkari']],
+  48: [['Bodrum', ['yarimada', 'kale'], 'Bodrum Kalesi ve koylar'], ['Marmaris', ['sahil', 'orman', 'liman'], 'Koy, çam ormanı ve liman'], ['Fethiye', ['sahil', 'antik', 'dag'], 'Ölüdeniz ve kaya mezarları'], ['Datça', ['yarimada', 'zeytin'], 'Dar yarımada ve zeytinlikler'], ['Ortaca', ['sahil', 'nehir', 'antik'], 'Dalyan kanalı ve kaya mezarları']],
+  49: [['Malazgirt', ['ova', 'kale'], 'Malazgirt Ovası ve kale']],
+  50: [['Ürgüp', ['peribacasi', 'koy'], 'Peribacaları ve taş evler'], ['Avanos', ['peribacasi', 'nehir'], 'Kızılırmak kıyısı ve çömlekçiler'], ['Derinkuyu', ['yeralti', 'ova'], 'Derin yeraltı şehri']],
+  51: [['Çamardı', ['dag', 'kanyon', 'karli'], 'Aladağlar ve Demirkazık']],
+  52: [['Ünye', ['sahil', 'kale', 'findik'], 'Kıyı ve Ünye Kalesi']],
+  53: [['Çamlıhemşin', ['dag', 'orman', 'cay', 'nehir'], 'Fırtına Vadisi ve yaylalar'], ['Ardeşen', ['sahil', 'cay'], 'Çay bahçeleri ve sahil']],
+  54: [['Sapanca', ['gol', 'orman'], 'Sapanca Gölü kıyısı'], ['Karasu', ['sahil', 'orman'], 'Karadeniz kumsalları']],
+  55: [['Bafra', ['ova', 'nehir', 'sahil'], 'Kızılırmak deltası'], ['Çarşamba', ['ova', 'nehir'], 'Yeşilırmak ovası']],
+  57: [['Gerze', ['sahil', 'liman'], 'Küçük liman kasabası']],
+  58: [['Divriği', ['kale', 'dag', 'antik'], 'Tarihî taş işçiliği ve kale']],
+  59: [['Şarköy', ['sahil', 'koy'], 'Bağlar ve kıyı'], ['Çorlu', ['sanayi', 'sehir'], 'Sanayi şehri']],
+  60: [['Zile', ['kale', 'ova'], 'Zile Kalesi ve ova'], ['Niksar', ['kale', 'nehir'], 'Niksar Kalesi ve Kelkit Çayı']],
+  61: [['Çaykara', ['gol', 'dag', 'orman'], 'Uzungöl ve yaylalar'], ['Maçka', ['dag', 'orman'], 'Altındere Vadisi ve ormanlar'], ['Akçaabat', ['sahil', 'sehir'], 'Kıyı şehri']],
+  62: [['Ovacık', ['dag', 'nehir', 'orman'], 'Munzur gözeleri']],
+  63: [['Harran', ['ova', 'antik'], 'Kümbet evler ve antik kalıntılar'], ['Halfeti', ['gol', 'nehir', 'koy'], 'Sular altındaki köy ve Fırat']],
+  65: [['Erciş', ['gol', 'ova'], 'Van Gölü kuzeyi'], ['Gevaş', ['gol', 'antik'], 'Akdamar Adası karşısı']],
+  67: [['Ereğli', ['sahil', 'sanayi', 'liman'], 'Liman ve demir-çelik']],
+  68: [['Güzelyurt', ['peribacasi', 'yeralti', 'kanyon'], 'Ihlara Vadisi ve kaya oyma yapılar']],
+  70: [['Ermenek', ['kanyon', 'dag', 'gol'], 'Baraj gölü ve dağ kasabası']],
+  72: [['Hasankeyf', ['nehir', 'antik', 'kanyon'], 'Dicle kıyısında tarihî kasaba']],
+  73: [['Cizre', ['nehir', 'ova'], 'Dicle kıyısı']],
+  74: [['Amasra', ['yarimada', 'kale'], 'Amasra Kalesi ve koylar']],
+  75: [['Çıldır', ['gol', 'karli'], 'Çıldır Gölü']],
+  76: [['Tuzluca', ['ova', 'dag', 'yeralti'], 'Tuz mağaraları']],
+  77: [['Termal', ['orman', 'dag'], 'Kaplıcalar ve ormanlık vadiler'], ['Çınarcık', ['sahil'], 'Marmara kıyısı']],
+  78: [['Safranbolu', ['koy', 'kanyon'], 'Tarihî Safranbolu konakları']],
+  80: [['Kadirli', ['ova', 'antik'], 'Karatepe-Aslantaş açık hava müzesi']],
+  81: [['Akçakoca', ['sahil', 'findik', 'orman'], 'Fındık bahçeleri, sahil ve şelaleler'], ['Yığılca', ['orman', 'dag'], 'Sık ormanlar']]
+};
+BB.ILCE_SAYISI = Object.values(BB.ILCELER).reduce((t, l) => t + l.length, 0);
+
+// Harita anahtarı: il merkezi için yalnızca plaka, ilçe için plaka + ilçe adı
+BB.haritaBul = function (plaka, ilce) {
+  const k = BB.IL[plaka]; if (!k) return null;
+  if (!ilce) return { il: k.il, bolge: k.bolge, ad: k.il[1], tamAd: k.il[1] };
+  const x = (BB.ILCELER[plaka] || []).find(i => i[0] === ilce);
+  if (!x) return { il: k.il, bolge: k.bolge, ad: k.il[1], tamAd: k.il[1] };
+  return { il: [plaka, x[0], x[1], x[2], k.il[1]], bolge: k.bolge, ad: x[0], tamAd: x[0] + ', ' + k.il[1] };
+};
 
 </script>
 <script>
@@ -2177,7 +2306,9 @@ void main(){
     if (bellek >= 6) puan += 2; else if (bellek >= 4) puan += 1;
     if (/Adreno.*(7[3-9]\d|8\d\d)|Mali-G7[1-9]|Mali-G[7-9]\d\d|Immortalis|Apple (GPU|M\d)|RTX|GTX 1[06-9]|Radeon RX|Arc/i.test(gpu)) puan += 2;
     if (mobil) puan -= 1;
-    const kalite = puan >= 5 ? 'ultra' : puan >= 3 ? 'yuksek' : puan >= 1 ? 'orta' : 'dusuk';
+    let kalite = puan >= 5 ? 'ultra' : puan >= 3 ? 'yuksek' : puan >= 1 ? 'orta' : 'dusuk';
+    // Telefonlarda ısınmayı ve pil tüketimini azaltmak için en fazla 'Orta' önerilir
+    if (mobil && (kalite === 'ultra' || kalite === 'yuksek')) kalite = 'orta';
     P.cihaz = { mobil, cekirdek, bellek, gpu, puan, kalite };
     return P.cihaz;
   };
@@ -2660,7 +2791,7 @@ void main(){
   const SES = BB.Ses;
 
   BB.ayar = Object.assign({
-    fps: 60, kalite: 'otomatik', dinamik: true, hassasiyet: 1, dokunHassasiyet: 1, hacim: 0.8, sesliBildirim: true,
+    fps: 60, kalite: 'otomatik', ilce: '', dugme: 1, solAtes: false, otoAtes: false, jiro: false, jiroHassasiyet: 1, titresim: true, dinamik: true, hassasiyet: 1, dokunHassasiyet: 1, hacim: 0.8, sesliBildirim: true,
     sesTuru: 'erkek', muzik: 0.5, fov: 75, ad: 'Oyuncu', fpsGoster: true, kiyafet: 0, il: 34, mod: 'br', takim: 1
   }, BB.depo.al('ayar', {}));
   BB.ayarKaydet = () => BB.depo.koy('ayar', BB.ayar);
@@ -2681,10 +2812,10 @@ void main(){
   O.kaliteUygula = function () { BB.Perf.olcek = O.kalite().olcek; BB.Perf.dengeSeviye = 0; O.boyutla(); };
 
   // ---------------- MAÇ KURULUMU ----------------
-  O.baslat = function (plaka, mod, takimBoyu) {
-    const kayit = BB.IL[plaka]; if (!kayit) return;
+  O.baslat = function (plaka, mod, takimBoyu, ilce) {
+    const kayit = BB.haritaBul(plaka, ilce); if (!kayit) return;
     O.durum = 'yukleniyor';
-    BB.Arayuz.yukleniyor(kayit.il[1] + ' haritası oluşturuluyor…');
+    BB.Arayuz.yukleniyor(kayit.tamAd + ' haritası oluşturuluyor…');
     setTimeout(() => {
       const t0 = performance.now();
       if (!O.dunya) O.dunya = new BB.Dunya();
@@ -2699,7 +2830,7 @@ void main(){
   O.kur = function (kayit, mod, takimBoyu) {
     const D = O.dunya, S = D.S;
     const r = O.r = BB.rng((Date.now() ^ BB.hash(kayit.il[1])) >>> 0);
-    O.il = kayit.il; O.bolgeVeri = kayit.bolge; O.mod = mod; O.takimBoyu = mod === 'br' ? takimBoyu : 1;
+    O.il = kayit.il; O.tamAd = kayit.tamAd; O.bolgeVeri = kayit.bolge; O.mod = mod; O.takimBoyu = mod === 'br' ? takimBoyu : 1;
     O.zaman = 0; O.gun = 0.27 + r() * 0.3; O.esyalar = []; O.bombalar = []; O.ikmal = null; O.ikmalSayac = -1;
     O.hava = kayit.bolge.profil.hava; O.havaAktif = O.hava !== 'acik' && r() < 0.7; O.havaSayac = 60 + r() * 60;
     O.bitti = false; O.sesler = {}; O.sayac = { yol: 0, blok: 0, sandik: 0, gizli: 0 };
@@ -2818,6 +2949,7 @@ void main(){
     h.hp -= m; h.sonHasar = O.zaman; h.sonSaldiran = k;
     if (h === O.oyuncu) {
       SES.hasar();
+      if (BB.ayar.titresim && navigator.vibrate) try { navigator.vibrate(40); } catch (e) { /* */ }
       if (k) BB.Arayuz.hasarYonu(Math.atan2(k.x - h.x, k.z - h.z) + h.yaw);
       if (k && Math.hypot(k.x - h.x, k.z - h.z) > 70 && k.silah() && BB.SILAHLAR[k.silah().k].sinif === 'keskin') O.soyle('keskin', 20);
       else O.soyle('atesAltinda', 14);
@@ -2868,7 +3000,7 @@ void main(){
     BB.depo.koy('istatistik', ist);
     SES.konus(kazandi ? 'zafer' : 'bitti');
     if (document.pointerLockElement) document.exitPointerLock();
-    const sonuc = { kazandi, sira, toplam: Math.floor(24 / O.takimBoyu), oldurme: p.oldurme, hasar: Math.round(p.hasarVerilen), sure: O.zaman, il: O.il[1], dereceli: O.dereceli, sayac: Object.assign({}, O.sayac, { yol: Math.round(O.sayac.yol) }), bolge: O.bolgeVeri.id };
+    const sonuc = { kazandi, sira, toplam: Math.floor(24 / O.takimBoyu), oldurme: p.oldurme, hasar: Math.round(p.hasarVerilen), sure: O.zaman, il: O.tamAd, dereceli: O.dereceli, sayac: Object.assign({}, O.sayac, { yol: Math.round(O.sayac.yol) }), bolge: O.bolgeVeri.id };
     sonuc.odul = BB.Ilerleme.macBitti(sonuc);
     setTimeout(() => { O.durum = 'bitti'; BB.Arayuz.sonuc(sonuc); }, 1600);
   };
@@ -2935,6 +3067,7 @@ void main(){
     const zumK = nisan ? 1 / W.zum : 1;
     p.yaw -= G.bakDX * 0.0025 * A.hassasiyet * zumK;
     p.pitch -= G.bakDY * 0.0025 * A.hassasiyet * zumK;
+    if (G.jiroYaw || G.jiroPitch) { p.yaw += G.jiroYaw * zumK; p.pitch += G.jiroPitch * zumK; G.jiroYaw = G.jiroPitch = 0; }
     if (!G.once) G.once = {};
     const tusBasildi = (k) => { if (G.tus[k] && !G.once[k]) { G.once[k] = true; return true; } if (!G.tus[k]) G.once[k] = false; return false; };
     if (p.arac) {
@@ -3007,7 +3140,7 @@ void main(){
     p.hedefBlok = D.isin(ex, ey, ez, dir[0], dir[1], dir[2], 6, b => BB.BLOK[b][4] !== 4);
 
     if (p.mod === 'silah') {
-      if (G.ates && w && !p.dolum && !p.tedavi && !p.parasut) {
+      if ((G.ates || otoAtes(p, W)) && w && !p.dolum && !p.tedavi && !p.parasut) {
         if (w.icinde > 0) {
           if (p.atesBekle <= 0) {
             p.atesBekle = 60 / W.rpm;
@@ -3057,6 +3190,19 @@ void main(){
     }
     etkilesim(tusBasildi('KeyE') || G.alIstek, dt);
     G.alIstek = false;
+  }
+  // Mobil otomatik ateş: nişangâhın üzerinde görünür düşman varsa ateş eder
+  function otoAtes(p, W) {
+    if (!BB.ayar.otoAtes || !W || !BB.Arayuz.dokunmatik || !p.silah() || p.silah().icinde <= 0) return false;
+    const [ex, ey, ez] = [p.x, p.kamY, p.z], d = p.yon(), menzil = W.menzil * (W.sinif === 'keskin' ? 0.8 : 0.5);
+    const hb = O.dunya.isin(ex, ey, ez, d[0], d[1], d[2], menzil, b => BB.BLOK[b][4] === 1 || BB.BLOK[b][4] === 3);
+    const sinir = hb ? hb.d : menzil;
+    for (const o of O.herkes) {
+      if (!o.canli || o.takim === p.takim) continue;
+      const t = BB.isinKutu(ex, ey, ez, d[0], d[1], d[2], o.x - 0.35, o.y, o.z - 0.35, o.x + 0.35, o.y + 1.95, o.z + 0.35);
+      if (t >= 0 && t < sinir) return true;
+    }
+    return false;
   }
   function blokEngel(x, y, z) {
     for (const o of O.herkes) {
@@ -3859,6 +4005,7 @@ void main(){
   const UI = BB.Arayuz = {};
   let hudSayac = 0, aktifBolge = null, panelAcik = null, kilitIstegi = false;
   const dokunmatik = ('ontouchstart' in window) || matchMedia('(pointer: coarse)').matches;
+  UI.dokunmatik = dokunmatik;
 
   // ---------------- ETKİNLİKLER ----------------
   const MILLI = [
@@ -3910,8 +4057,8 @@ void main(){
   UI.yukleniyor = function (m) { UI.goster('yukleniyor'); $('#yukleme-yazi').textContent = m; panelKapat(); };
 
   function haritaKart() {
-    const k = BB.IL[A.il];
-    $('#harita-kart').innerHTML = '<div class="plaka">' + String(k.il[0]).padStart(2, '0') + '</div><div><b>' + k.il[1] + '</b><small>' + k.bolge.ad + ' Bölgesi · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
+    const k = BB.haritaBul(A.il, A.ilce);
+    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + k.bolge.ad + ' Bölgesi · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
   }
   function modSecimi() {
     const m = A.mod === 'insa' ? 'insa' : A.dereceli ? 'dereceli' : 'br';
@@ -3949,20 +4096,47 @@ void main(){
       d.onclick = () => bolgeSec(b);
       sek.appendChild(d);
     });
+    $('#harita-ara').value = '';
+    $('#harita-ara').oninput = e => haritaAra(e.target.value);
     bolgeSec(BB.IL[A.il].bolge);
+  }
+  function haritaSec(plaka, ilce) { A.il = plaka; A.ilce = ilce || ''; BB.ayarKaydet(); haritaKart(); UI.goster('ana'); }
+  function kart(plaka, ad, alt, secili, rozet, tikla) {
+    const d = document.createElement('button');
+    d.className = 'il' + (secili ? ' secili' : '');
+    d.innerHTML = '<span class="plaka">' + String(plaka).padStart(2, '0') + '</span><b>' + ad + (rozet ? ' <i class="rozet">' + rozet + '</i>' : '') + '</b><small>' + alt + '</small>';
+    d.onclick = tikla;
+    return d;
+  }
+  function ilKarti(il) {
+    const ilceler = BB.ILCELER[il[0]] || [];
+    return kart(il[0], il[1], il[3], il[0] === A.il, ilceler.length ? '+' + ilceler.length + ' ilçe' : '', () => ilceler.length ? ilceGoster(il) : haritaSec(il[0]));
+  }
+  function ilceGoster(il) {
+    const L = $('#il-liste'); L.innerHTML = '';
+    const geri = document.createElement('button'); geri.className = 'il-geri'; geri.textContent = '◀ ' + BB.IL[il[0]].bolge.ad + ' illerine dön';
+    geri.onclick = () => bolgeSec(BB.IL[il[0]].bolge);
+    L.appendChild(geri);
+    L.appendChild(kart(il[0], il[1] + ' (il merkezi)', il[3], il[0] === A.il && !A.ilce, '', () => haritaSec(il[0])));
+    for (const x of BB.ILCELER[il[0]]) L.appendChild(kart(il[0], x[0], x[2], il[0] === A.il && A.ilce === x[0], '', () => haritaSec(il[0], x[0])));
   }
   function bolgeSec(b) {
     aktifBolge = b;
     $$('#bolge-sekme button').forEach((d, i) => d.classList.toggle('secili', BB.BOLGELER[i] === b));
     $('#bolge-senaryo').textContent = 'Bölge senaryosu: ' + b.senaryo;
     const L = $('#il-liste'); L.innerHTML = '';
-    b.iller.slice().sort((x, y) => x[1].localeCompare(y[1], 'tr')).forEach(il => {
-      const d = document.createElement('button');
-      d.className = 'il' + (il[0] === A.il ? ' secili' : '');
-      d.innerHTML = '<span class="plaka">' + String(il[0]).padStart(2, '0') + '</span><b>' + il[1] + '</b><small>' + il[3] + '</small>';
-      d.onclick = () => { A.il = il[0]; BB.ayarKaydet(); haritaKart(); UI.goster('ana'); };
-      L.appendChild(d);
-    });
+    b.iller.slice().sort((x, y) => x[1].localeCompare(y[1], 'tr')).forEach(il => L.appendChild(ilKarti(il)));
+  }
+  function haritaAra(q) {
+    q = q.trim().toLocaleLowerCase('tr');
+    if (q.length < 2) { bolgeSec(aktifBolge || BB.IL[A.il].bolge); return; }
+    const L = $('#il-liste'); L.innerHTML = '';
+    let n = 0;
+    for (const b of BB.BOLGELER) for (const il of b.iller) {
+      if ((il[1] + ' ' + il[3]).toLocaleLowerCase('tr').includes(q)) { L.appendChild(ilKarti(il)); n++; }
+      for (const x of BB.ILCELER[il[0]] || []) if ((x[0] + ' ' + x[2]).toLocaleLowerCase('tr').includes(q)) { L.appendChild(kart(il[0], x[0] + ', ' + il[1], x[2], false, '', () => haritaSec(il[0], x[0]))); n++; }
+    }
+    if (!n) L.innerHTML = '<p class="not">Sonuç yok. Haritada henüz olmayan ilçeler ileride eklenecek.</p>';
   }
 
   // ---------------- AYARLAR ----------------
@@ -3987,6 +4161,14 @@ void main(){
         <label>Fare hassasiyeti: <b id="v-has">${A.hassasiyet.toFixed(1)}</b></label><input type="range" id="a-has" min="0.2" max="3" step="0.1" value="${A.hassasiyet}">
         <label>Dokunmatik hassasiyet: <b id="v-dhas">${A.dokunHassasiyet.toFixed(1)}</b></label><input type="range" id="a-dhas" min="0.2" max="3" step="0.1" value="${A.dokunHassasiyet}">
       </section>
+      <section><h3>Mobil kontroller</h3>
+        <label>Düğme boyutu: <b id="v-dugme">${Math.round(A.dugme * 100)}</b>%</label><input type="range" id="a-dugme" min="0.75" max="1.35" step="0.05" value="${A.dugme}">
+        <label class="satir"><input type="checkbox" id="a-solates" ${A.solAtes ? 'checked' : ''}> Sol tarafta ikinci ateş düğmesi</label>
+        <label class="satir"><input type="checkbox" id="a-otoates" ${A.otoAtes ? 'checked' : ''}> Otomatik ateş (nişangâh düşmanın üzerindeyken)</label>
+        <label class="satir"><input type="checkbox" id="a-jiro" ${A.jiro ? 'checked' : ''}> Jiroskopla nişan (telefonu çevirerek bak)</label>
+        <label>Jiroskop hassasiyeti: <b id="v-jiro">${A.jiroHassasiyet.toFixed(1)}</b></label><input type="range" id="a-jirohas" min="0.3" max="3" step="0.1" value="${A.jiroHassasiyet}">
+        <label class="satir"><input type="checkbox" id="a-titresim" ${A.titresim ? 'checked' : ''}> Hasar alınca titreşim (Android)</label>
+      </section>
       <section><h3>Ses</h3>
         <label>Ses seviyesi: <b id="v-hacim">${Math.round(A.hacim * 100)}</b>%</label><input type="range" id="a-hacim" min="0" max="1" step="0.05" value="${A.hacim}">
         <label>Müzik (Hicaz makamından esinlenen özgün müzik): <b id="v-muzik">${Math.round(A.muzik * 100)}</b>%</label><input type="range" id="a-muzik" min="0" max="1" step="0.05" value="${A.muzik}">
@@ -4010,6 +4192,12 @@ void main(){
     $('#a-dhas').oninput = e => { A.dokunHassasiyet = +e.target.value; $('#v-dhas').textContent = A.dokunHassasiyet.toFixed(1); kaydet(); };
     $('#a-hacim').oninput = e => { A.hacim = +e.target.value; SES.hacimAyarla(A.hacim); $('#v-hacim').textContent = Math.round(A.hacim * 100); kaydet(); };
     $('#a-muzik').oninput = e => { A.muzik = SES.muzikHacim = +e.target.value; SES.baslat(); SES.muzikAyarla(O.durum === 'menu' ? 'lobi' : 'oyun'); $('#v-muzik').textContent = Math.round(A.muzik * 100); kaydet(); };
+    $('#a-dugme').oninput = e => { A.dugme = +e.target.value; $('#v-dugme').textContent = Math.round(A.dugme * 100); UI.mobilUygula(); kaydet(); };
+    $('#a-solates').onchange = e => { A.solAtes = e.target.checked; UI.mobilUygula(); kaydet(); };
+    $('#a-otoates').onchange = e => { A.otoAtes = e.target.checked; kaydet(); };
+    $('#a-jiro').onchange = async e => { A.jiro = e.target.checked; if (A.jiro) { if (!(await jiroAc())) e.target.checked = false; } kaydet(); };
+    $('#a-jirohas').oninput = e => { A.jiroHassasiyet = +e.target.value; $('#v-jiro').textContent = A.jiroHassasiyet.toFixed(1); kaydet(); };
+    $('#a-titresim').onchange = e => { A.titresim = e.target.checked; kaydet(); };
     $('#a-ad').onchange = e => { A.ad = e.target.value.trim() || 'Oyuncu'; kaydet(); profil(); };
   }
 
@@ -4104,7 +4292,7 @@ void main(){
     $('#hud').classList.remove('gizli');
     $('#dokunmatik').classList.toggle('gizli', !dokunmatik);
     $('#bolge-satir').style.display = O.mod === 'br' ? '' : 'none';
-    $('#hud-il').textContent = O.il[1] + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
+    $('#hud-il').textContent = O.tamAd + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
     $('#akis').innerHTML = '';
     if (!dokunmatik) { UI.toast('Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
     else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Paraşütle iniyorsun! Sol: hareket · Sağ: bakış' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
@@ -4157,7 +4345,7 @@ void main(){
       <div class="ist"><div><b>${s.oldurme}</b>Öldürme</div><div><b>${s.hasar}</b>Hasar</div><div><b>${dk}:${String(sn).padStart(2, '0')}</b>Süre</div></div>
       ${s.odul ? '<div class="oduller">🪙 +' + s.odul.jeton + ' jeton · ⭐ +' + s.odul.xp + ' XP' + (s.dereceli ? ' · ' + (s.odul.rp >= 0 ? '+' : '') + s.odul.rp + ' RP (' + BB.Ilerleme.lig().ad + ')' : '') + (s.odul.seviyeAtladi ? '<br>🎖 Battle Pass seviye ' + s.odul.seviye + '!' : '') + (s.odul.tamam.length ? '<br>✅ ' + s.odul.tamam.join(' · ') : '') + '</div>' : ''}
       <button id="s-tekrar" class="buyuk">TEKRAR OYNA</button><button id="s-menu">Ana Menü</button></div>`;
-    $('#s-tekrar').onclick = () => { panelKapat(); O.baslat(A.il, A.mod, A.takim); };
+    $('#s-tekrar').onclick = () => { panelKapat(); O.baslat(A.il, A.mod, A.takim, A.ilce); };
     $('#s-menu').onclick = () => UI.anaMenu();
   };
 
@@ -4231,7 +4419,7 @@ void main(){
   function buyukHarita() {
     if (panelAcik === 'harita') { panelKapat(); return; }
     panelAc('harita');
-    $('#panel-harita').innerHTML = '<div class="ust"><h2>' + O.il[1] + ' Haritası</h2><button class="kapat">✕</button></div><canvas id="buyuk-harita"></canvas>';
+    $('#panel-harita').innerHTML = '<div class="ust"><h2>' + O.tamAd + ' Haritası</h2><button class="kapat">✕</button></div><canvas id="buyuk-harita"></canvas>';
     $('#panel-harita .kapat').onclick = panelKapat;
     buyukHaritaCiz();
   }
@@ -4331,7 +4519,7 @@ void main(){
     $('#parasut-ipucu').style.display = p.parasut ? 'block' : 'none';
     $('#dusmus-ipucu').style.display = p.dusmus ? 'block' : 'none';
     if (dokunmatik) {
-      $('[data-b="ates"]').textContent = p.mod === 'insa' ? '⛏' : '🔥';
+      $('[data-b="ates"]').textContent = $('[data-b="ates2"]').textContent = p.mod === 'insa' ? '⛏' : '🔥';
       $('[data-b="al"]').textContent = surus ? 'İN' : UI._istem && UI._istem.startsWith('BİN') ? 'BİN' : 'AL';
       $('[data-b="sarjor"]').textContent = surus ? '⛽' : 'R';
       $('[data-b="zipla"]').textContent = surus ? (p.arac.tur === 'helikopter' ? '⬆' : '⏹') : '⤒';
@@ -4396,7 +4584,7 @@ void main(){
     const bak = new Map();
     const bas = (b, durum) => {
       switch (b) {
-        case 'ates': G.ates = durum; break;
+        case 'ates': case 'ates2': G.ates = durum; break;
         case 'zipla': G.zipla = durum; break;
         case 'alcal': G.alcal = durum; break;
         case 'al': G.alBasili = durum; if (durum) G.alIstek = true; break;
@@ -4421,7 +4609,7 @@ void main(){
         if (el) {
           el.classList.add('basili'); el.dataset.id = t.identifier;
           bas(el.dataset.b, true);
-          if (el.dataset.b === 'ates') bak.set(t.identifier, { x: t.clientX, y: t.clientY });
+          if (el.dataset.b === 'ates' || el.dataset.b === 'ates2') bak.set(t.identifier, { x: t.clientX, y: t.clientY });
           continue;
         }
         if (t.clientX < innerWidth * 0.42 && joyId === null) {
@@ -4458,6 +4646,54 @@ void main(){
     kok.addEventListener('touchend', bitir); kok.addEventListener('touchcancel', bitir);
   }
 
+  // ---------------- MOBİL ----------------
+  UI.mobilUygula = function () {
+    const k = $('#dokunmatik');
+    k.style.setProperty('--dk', A.dugme);
+    k.classList.toggle('sol-ates', !!A.solAtes);
+  };
+  let jiroAktif = false;
+  function jiroIslem(e) {
+    if (!A.jiro || O.durum !== 'oyun' || panelAcik) return;
+    const r = e.rotationRate; if (!r) return;
+    let dt = e.interval || 0.016; if (dt > 1) dt /= 1000;
+    const k = Math.PI / 180 * dt * A.jiroHassasiyet * 1.2;
+    const aci = (screen.orientation && screen.orientation.angle !== undefined) ? screen.orientation.angle : (window.orientation || 0);
+    const b = r.beta || 0, g = r.gamma || 0;
+    let yaw, pitch;
+    if (aci === 90) { yaw = b; pitch = -g; } else if (aci === 270 || aci === -90) { yaw = -b; pitch = g; } else { yaw = g; pitch = b; }
+    G.jiroYaw = (G.jiroYaw || 0) + yaw * k; G.jiroPitch = (G.jiroPitch || 0) + pitch * k;
+  }
+  async function jiroAc() {
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
+        const s = await DeviceMotionEvent.requestPermission();
+        if (s !== 'granted') { UI.toast('Jiroskop izni verilmedi'); A.jiro = false; BB.ayarKaydet(); return false; }
+      }
+      if (!('DeviceMotionEvent' in window)) { UI.toast('Bu cihaz jiroskobu desteklemiyor'); A.jiro = false; return false; }
+      if (!jiroAktif) { addEventListener('devicemotion', jiroIslem); jiroAktif = true; }
+      return true;
+    } catch (e) { UI.toast('Jiroskop açılamadı'); A.jiro = false; return false; }
+  }
+  function tamEkranKur() {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    const bagimsiz = navigator.standalone || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches;
+    const ip = $('#mobil-ipucu');
+    if (ios && !bagimsiz && !BB.depo.al('ipucuKapat', false)) {
+      ip.innerHTML = '📲 Tam ekran oynamak için Safari’de <b>Paylaş ⬆</b> → <b>Ana Ekrana Ekle</b> de. <button id="ipucu-kapat">✕</button>';
+      ip.classList.remove('gizli');
+      $('#ipucu-kapat').onclick = () => { ip.classList.add('gizli'); BB.depo.koy('ipucuKapat', true); };
+    }
+    const tb = $('#btn-tamekran');
+    if (document.fullscreenEnabled && !bagimsiz) {
+      tb.classList.remove('gizli');
+      tb.onclick = async () => {
+        try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* */ }
+        try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* desteklenmiyor */ }
+      };
+    }
+  }
+
   // ---------------- LOBİ ----------------
   function lobiKur() {
     const c = O.canvas;
@@ -4491,11 +4727,13 @@ void main(){
     });
     $('#btn-oyna').onclick = () => {
       SES.baslat();
+      if (A.jiro && dokunmatik) jiroAc();
       if (!BB.Ilerleme.sahipKiyafet(A.kiyafet)) { A.kiyafet = 0; kiyafetGoster(); UI.toast('Kilitli kıyafet yerine Kurmay Yeşili giyildi'); }
-      O.baslat(A.il, A.mod, A.takim);
+      O.baslat(A.il, A.mod, A.takim, A.ilce);
     };
     $('#il-sayisi').textContent = BB.IL_SAYISI;
-    girdiKur(); dokunmatikKur(); lobiKur();
+    $('#ilce-sayisi').textContent = BB.ILCE_SAYISI;
+    girdiKur(); dokunmatikKur(); lobiKur(); UI.mobilUygula(); tamEkranKur();
     addEventListener('pointerdown', () => SES.baslat(), { once: true });
     addEventListener('keydown', () => SES.baslat(), { once: true });
     UI.goster('ana');

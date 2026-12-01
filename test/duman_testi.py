@@ -46,9 +46,14 @@ with sync_playwright() as p:
       for (const b of BB.BOLGELER) for (const il of b.iller) { D.uret(il, b); let h = 0; for (let i = 0; i < D.v.length; i += 97) h = (h * 31 + D.v[i]) | 0; s.add(h); }
       return s.size; }''')
     print('Birbirinden farklı harita sayısı:', imzalar)
+    ilce = sayfa.evaluate('''() => { const D = new BB.Dunya(); const s = new Set(); let n = 0;
+      for (const p in BB.ILCELER) for (const x of BB.ILCELER[p]) { const k = BB.haritaBul(+p, x[0]); D.uret(k.il, k.bolge); n++;
+        let h = 0; for (let i = 0; i < D.v.length; i += 97) h = (h * 31 + D.v[i]) | 0; s.add(h); }
+      return { ilce: n, farkli: s.size }; }''')
+    print('İlçe haritaları:', ilce)
 
-    def mac(plaka, mod, takim, ad):
-        sayfa.evaluate(f'BB.O.baslat({plaka}, "{mod}", {takim})')
+    def mac(plaka, mod, takim, ad, ilce=''):
+        sayfa.evaluate(f'BB.O.baslat({plaka}, "{mod}", {takim}, "{ilce}")')
         sayfa.wait_for_function('BB.O.durum === "oyun"', timeout=60000)
         sayfa.wait_for_timeout(2500)
         sayfa.screenshot(path=os.path.join(CIKTI, ad + '_inis.png'))
@@ -64,7 +69,9 @@ with sync_playwright() as p:
           esya: BB.O.esyalar.length, mermi: BB.O.oyuncu.silahlar[0] && BB.O.oyuncu.silahlar[0].icinde, bolge: BB.O.bolge && BB.O.bolge.durum })''')
 
     print('İstanbul BR solo:', mac(34, 'br', 1, '2_istanbul'))
+    sayfa.evaluate('BB.ayar.ilce = ""')
     print('Nevşehir BR takım:', mac(50, 'br', 4, '3_nevsehir'))
+    print('Akçakoca BR:', mac(81, 'br', 2, '4b_akcakoca', 'Akçakoca'))
     print('Rize inşa:', mac(53, 'insa', 1, '4_rize'))
 
     # İnşa: blok kır / koy

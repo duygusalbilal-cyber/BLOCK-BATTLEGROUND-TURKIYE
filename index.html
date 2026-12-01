@@ -10,6 +10,7 @@
 <title>Block Battleground: Türkiye</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="simge-180.png">
 <link rel="stylesheet" href="css/stil.css">
 </head>
 <body>
@@ -19,8 +20,10 @@
 
 <!-- ANA MENÜ / LOBİ -->
 <div id="ekran-ana" class="ekran gizli">
-  <header class="logo"><h1>BLOCK BATTLEGROUND<span>TÜRKİYE</span></h1><p><b id="il-sayisi">81</b> il · 7 bölge · blok tabanlı Battle Royale</p></header>
+  <header class="logo"><h1>BLOCK BATTLEGROUND<span>TÜRKİYE</span></h1><p><b id="il-sayisi">81</b> il · <b id="ilce-sayisi">0</b> ilçe · 7 bölge · blok tabanlı Battle Royale</p></header>
   <div id="etkinlik-bant"></div>
+  <div id="mobil-ipucu" class="gizli"></div>
+  <button id="btn-tamekran" class="gizli">⛶ Tam ekran</button>
   <nav class="ana-menu">
     <div id="harita-kart" class="harita-kart" role="button" tabindex="0"></div>
     <div class="secim"><button data-mod="br">Battle Royale</button><button data-mod="dereceli">Dereceli</button><button data-mod="insa">Serbest İnşa</button></div>
@@ -40,7 +43,8 @@
 
 <!-- HARİTA SEÇİMİ -->
 <div id="ekran-harita" class="ekran gizli sayfa">
-  <div class="ust"><button class="geri">◀ Geri</button><h2>Harita Seç — 81 İl</h2></div>
+  <div class="ust"><button class="geri">◀ Geri</button><h2>Harita Seç — 81 İl ve İlçeler</h2></div>
+  <input id="harita-ara" class="ara" type="search" placeholder="İl veya ilçe ara (ör. Akçakoca, Bodrum, Uzungöl)" autocomplete="off">
   <div id="bolge-sekme" class="sekme"></div>
   <p id="bolge-senaryo" class="not"></p>
   <div id="il-liste" class="il-liste"></div>
@@ -86,10 +90,11 @@
 <div id="ekran-durum" class="ekran gizli sayfa">
   <div class="ust"><button class="geri">◀ Geri</button><h2>Geliştirme Durumu</h2></div>
   <div class="metin">
-    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.3)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
+    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.4)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
     <h3>✅ Çalışan</h3>
     <ul>
-      <li>81 ilin tamamı seçilebilir ve oynanabilir; her il, bölge profili ve özelliklerine göre ayrı bir harita üretir</li>
+      <li>81 ilin tamamı ve 127 öne çıkan ilçe ayrı haritalar olarak oynanabilir; il/ilçe araması</li>
+      <li>Mobil: düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, tam ekran</li>
       <li>Blok kırma/koyma, kaynak toplama, üretim, sandıklar, el bombasıyla yapı hasarı</li>
       <li>Battle Royale: paraşüt, ganimet, daralan bölge, ikmal paketi, 10 silah, zırh, ilk yardım</li>
       <li>Yapay zekâ rakipler; İkili/Takım modunda bot takım arkadaşları, canlandırma, hızlı mesaj komutları</li>
@@ -172,6 +177,7 @@
   <div id="joy"><div id="joy-top"></div></div>
   <div class="ust-dugmeler"><button data-b="envanter">🎒</button><button data-b="harita">🗺</button><button data-b="mesaj">💬</button><button data-b="duraklat">⏸</button></div>
   <button data-b="ates" class="d-ates">🔥</button>
+  <button data-b="ates2" class="d-ates2">🔥</button>
   <button data-b="nisan" class="d-nisan">🎯</button>
   <button data-b="zipla" class="d-zipla">⤒</button>
   <button data-b="sarjor" class="d-sarjor">R</button>
@@ -195,6 +201,7 @@
 
 <script src="js/cekirdek.js"></script>
 <script src="js/veri/iller.js"></script>
+<script src="js/veri/ilceler.js"></script>
 <script src="js/doku.js"></script>
 <script src="js/cizim.js"></script>
 <script src="js/dunya.js"></script>
