@@ -1,0 +1,731 @@
+'use strict';
+// Blok dünyası: il/bölge profiline göre harita üretimi, parça (chunk) ağı, ışın izleme, patlama hasarı.
+(function () {
+  const B = BB.B;
+  const S = 160, H = 64, SU = 14, CH = 16;
+
+  // Büyüyebilen Float32 tampon (her parça inşasında yeniden kullanılır)
+  class Tampon {
+    constructor() { this.a = new Float32Array(6 * 6 * 4096); this.n = 0; }
+    ekle(x, y, z, u, v, s) {
+      if (this.n + 6 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
+      const a = this.a; let n = this.n;
+      a[n++] = x; a[n++] = y; a[n++] = z; a[n++] = u; a[n++] = v; a[n++] = s; this.n = n;
+    }
+    bitir() { return this.a.subarray(0, this.n); }
+  }
+  const TO = new Tampon(), TT = new Tampon();
+
+  const YON = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const KOSE = [
+    [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
+    [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+    [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
+    [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+    [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+    [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]
+  ];
+  const UVK = [[0, 1], [1, 1], [1, 0], [0, 0]];
+  const PAY = [0.8, 0.8, 1, 0.55, 0.7, 0.7];
+  const AOK = [0.45, 0.65, 0.82, 1];
+  const EPS = 0.5 / 256, US = 1 / 16;
+
+  const STIL = {
+    ahsap: { duvar: B.KOYUAHSAP, kose: B.KUTUK, taban: B.TAS, cati: 'kiremit' },
+    tugla: { duvar: B.TUGLA, kose: B.KESME, taban: B.KESME, cati: 'kiremit' },
+    beyaz: { duvar: B.BADANA, kose: B.BADANA, taban: B.TAS, cati: 'kiremit' },
+    kerpic: { duvar: B.KERPIC, kose: B.KUTUK, taban: B.TAS, cati: 'duz', catiBlok: B.TOPRAK },
+    tas_dogu: { duvar: B.KESME, kose: B.TAS, taban: B.TAS, cati: 'duz', catiBlok: B.KESME },
+    tas_gd: { duvar: B.MARDIN, kose: B.MARDIN, taban: B.MARDIN, cati: 'duz', catiBlok: B.MARDIN },
+    modern: { duvar: B.BETON, kose: B.BETON, taban: B.BETON, cati: 'duz', catiBlok: B.BETON }
+  };
+
+  class Dunya {
+    constructor() {
+      this.S = S; this.H = H; this.SU = SU; this.CH = CH;
+      this.v = new Uint8Array(S * S * H);
+      this.ust = new Uint8Array(S * S);
+      this.dolu = new Uint8Array(S * S);
+      this.parcalar = [];
+      const n = S / CH;
+      for (let cz = 0; cz < n; cz++) for (let cx = 0; cx < n; cx++) this.parcalar.push({ cx, cz, kirli: true, nO: 0, nT: 0 });
+    }
+    al(x, y, z) {
+      if (y < 0) return B.ANAKAYA;
+      if (x < 0 || z < 0 || x >= S || z >= S || y >= H) return 0;
+      return this.v[(y * S + z) * S + x];
+    }
+    koy(x, y, z, b) {
+      if (x < 0 || z < 0 || x >= S || z >= S || y < 0 || y >= H) return;
+      this.v[(y * S + z) * S + x] = b;
+    }
+    // Çarpışma için katı mı? (harita kenarı görünmez duvar)
+    kati(x, y, z) {
+      x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
+      if (x < 0 || z < 0 || x >= S || z >= S) return true;
+      if (y < 0) return true;
+      if (y >= H) return false;
+      const t = BB.BLOK[this.v[(y * S + z) * S + x]][4];
+      return t === 1 || t === 2 || t === 3;
+    }
+    suMu(x, y, z) { return this.al(Math.floor(x), Math.floor(y), Math.floor(z)) === B.SU; }
+    kutuDoldur(x0, y0, z0, x1, y1, z1, b) {
+      for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) this.koy(x, y, z, b);
+    }
+    // Sütundaki en üst katı (opak/su) blok
+    zemin(x, z) {
+      for (let y = H - 1; y >= 0; y--) { const t = BB.BLOK[this.al(x, y, z)][4]; if (t === 1 || t === 4) return y; }
+      return 0;
+    }
+    ustGuncelle() { for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) this.ust[z * S + x] = this.zemin(x, z); }
+
+    // ---------------- HARİTA ÜRETİMİ ----------------
+    uret(il, bolge) {
+      this.il = il; this.bolge = bolge;
+      const f = {}; il[2].forEach(k => { f[k] = 1; }); this.f = f;
+      const P = bolge.profil; this.P = P;
+      const seed = BB.hash(il[1] + '-' + il[0]);
+      const r = BB.rng(seed); this.r = r;
+      const nz = new BB.Gurultu(seed);
+      this.v.fill(0); this.dolu.fill(0);
+      this.loot = []; this.sandiklar = []; this.yerler = []; this.gizli = null;
+
+      let amp = P.genlik, base = P.taban; const sc = P.olcek;
+      if (f.dag) amp *= 1.6;
+      if (f.ova) amp *= 0.35;
+      const kenar = [];
+      if (f.sahil || f.yarimada) {
+        const k = Math.floor(r() * 4); kenar.push(k);
+        if (f.yarimada) { kenar.push((k + 1) % 4); kenar.push((k + 3) % 4); }
+      }
+      this.kenar = kenar;
+      const gx = S * 0.5 + (r() - 0.5) * S * 0.2, gz = S * 0.5 + (r() - 0.5) * S * 0.2, gR = S * (0.13 + r() * 0.06);
+      const nehirZ = S * (0.25 + r() * 0.5), kanyonX = S * (0.3 + r() * 0.4), faz = r() * 10;
+      this.nehirZ = nehirZ; this.faz = faz;
+      const hm = new Float32Array(S * S);
+      for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+        const n = nz.f2(x * sc, z * sc, 4);
+        let h = base + (n - 0.4) * amp * 1.6 + (nz.n2(x * 0.11 + 50, z * 0.11 + 50) - 0.5) * 2.5;
+        if (h < SU + 1.5) h = SU + 1.5;
+        if (f.kanyon) {
+          const cx = kanyonX + Math.sin(z * 0.045 + faz) * 12, d = Math.abs(x - cx);
+          h += 7;
+          if (d < 3.5) h = SU - 2; else if (d < 7) h = BB.lerp(SU - 2, h, (d - 3.5) / 3.5);
+        }
+        if (f.nehir) { const cz = nehirZ + Math.sin(x * 0.04 + faz) * 14; h = BB.lerp(SU - 3, h, BB.smooth(2.5, 8, Math.abs(z - cz))); }
+        if (f.gol) { const d = Math.hypot(x - gx, z - gz) + (nz.n2(x * 0.08, z * 0.08) - 0.5) * 10; h = BB.lerp(SU - 5, h, BB.smooth(gR * 0.7, gR * 1.25, d)); }
+        if (f.bogaz) { const cx = S * 0.5 + Math.sin(z * 0.035 + faz) * 14; h = BB.lerp(SU - 7, h, BB.smooth(7, 17, Math.abs(x - cx))); }
+        for (const k of kenar) {
+          const d = k === 0 ? z : k === 1 ? S - 1 - x : k === 2 ? S - 1 - z : x;
+          const dd = d + (nz.n2(x * 0.06 + 9, z * 0.06 + 9) - 0.5) * 16;
+          h = BB.lerp(SU - 6, h, BB.smooth(S * 0.1, S * 0.26, dd));
+        }
+        hm[z * S + x] = Math.max(3, Math.min(H - 14, h));
+      }
+      // Sütunları doldur
+      const yuzeyVars = P.yuzey === 'kuruot' ? B.BOZKIR : P.yuzey === 'kuru' ? B.KURU : B.CIMEN;
+      const karEsik = f.kar ? Math.min(P.karEsik, 34) : P.karEsik;
+      for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+        const hf = hm[z * S + x], h = Math.floor(hf);
+        let sl = 0;
+        if (x > 0) sl = Math.max(sl, Math.abs(hf - hm[z * S + x - 1]));
+        if (x < S - 1) sl = Math.max(sl, Math.abs(hf - hm[z * S + x + 1]));
+        if (z > 0) sl = Math.max(sl, Math.abs(hf - hm[(z - 1) * S + x]));
+        if (z < S - 1) sl = Math.max(sl, Math.abs(hf - hm[(z + 1) * S + x]));
+        let yuzey = f.karli ? B.KAR : yuzeyVars;
+        let alt = yuzey === B.KURU ? B.KURU : B.TOPRAK;
+        if (h < SU) { yuzey = B.KUM; alt = B.KUM; }
+        else if (h <= SU + 1) { yuzey = f.karli ? B.KAR : B.KUM; alt = B.KUM; }
+        else if (sl >= 2.6) yuzey = B.TAS;
+        if (h > karEsik && yuzey !== B.TAS) yuzey = B.KAR;
+        for (let y = 0; y <= h; y++) this.koy(x, y, z, y === 0 ? B.ANAKAYA : y < h - 3 ? B.TAS : y < h ? alt : yuzey);
+        for (let y = h + 1; y <= SU; y++) this.koy(x, y, z, B.SU);
+      }
+      this.ustGuncelle();
+
+      // Yapılar ve özel alanlar
+      if (f.sehir || f.koy) this.yollar(f.sehir ? B.ASFALT : B.TOPRAK);
+      if (f.bogaz) this.bogazKoprusu();
+      if (f.nehir) this.nehirKoprusu();
+      if (f.kale) this.kale();
+      if (f.peribacasi) this.peribacalari();
+      if (f.traverten) this.traverten();
+      if (f.antik) this.antikKent();
+      if (f.sanayi) { this.fabrika(); this.fabrika(); }
+      if (f.sehir) this.han();
+      if (f.liman && kenar.length) this.liman();
+      this.evler();
+      if (f.yeralti) this.yeraltiSehri();
+      this.gizliOda();
+      this.ustGuncelle();
+      this.bitkiler();
+      this.ustGuncelle();
+      // Rastgele açık alan ganimet noktaları
+      for (let i = 0; i < 70; i++) {
+        const x = 4 + Math.floor(r() * (S - 8)), z = 4 + Math.floor(r() * (S - 8));
+        const y = this.ust[z * S + x];
+        if (this.al(x, y, z) !== B.SU) this.loot.push({ x: x + 0.5, y: y + 1, z: z + 0.5, nadir: 0 });
+      }
+      this.yerler.unshift({ ad: il[1], x: S / 2, z: S / 2, ana: true });
+      this.haritaResmi();
+      this.parcalar.forEach(p => { p.kirli = true; });
+    }
+
+    yerBul(w, d, tol, deneme, kenarPay) {
+      const r = this.r, kp = kenarPay || 8;
+      for (let t = 0; t < deneme; t++) {
+        const x = kp + Math.floor(r() * (S - 2 * kp - w)), z = kp + Math.floor(r() * (S - 2 * kp - d));
+        let mn = 999, mx = 0, ok = true;
+        for (let dz = 0; dz < d && ok; dz++) for (let dx = 0; dx < w; dx++) {
+          const k = (z + dz) * S + x + dx;
+          if (this.dolu[k]) { ok = false; break; }
+          const h = this.ust[k];
+          if (h <= SU || this.al(x + dx, h, z + dz) === B.SU) { ok = false; break; }
+          if (h < mn) mn = h; if (h > mx) mx = h;
+        }
+        if (ok && mx - mn <= tol) return { x, z, y: mx, mn };
+      }
+      return null;
+    }
+    isaretle(x, z, w, d, pay) {
+      const p = pay || 0;
+      for (let dz = -p; dz < d + p; dz++) for (let dx = -p; dx < w + p; dx++) {
+        const xx = x + dx, zz = z + dz;
+        if (xx >= 0 && zz >= 0 && xx < S && zz < S) this.dolu[zz * S + xx] = 1;
+      }
+    }
+    sandikKoy(x, y, z, nadir) {
+      this.koy(x, y, z, B.SANDIK);
+      this.sandiklar.push({ x, y, z, nadir: nadir || 0 });
+    }
+
+    yollar(blok) {
+      const c = S >> 1;
+      for (let i = 4; i < S - 4; i++) for (let w = -1; w <= 1; w++) {
+        for (const [x, z] of [[i, c + w], [c + w, i]]) {
+          const y = this.ust[z * S + x];
+          if (y > SU && this.al(x, y, z) !== B.SU) { this.koy(x, y, z, blok); this.dolu[z * S + x] = 1; }
+        }
+      }
+      this.yerler.push({ ad: 'Merkez Kavşak', x: c, z: c });
+    }
+
+    bogazKoprusu() {
+      const zb = Math.floor(S * 0.5), cx = Math.floor(S * 0.5 + Math.sin(zb * 0.035 + this.faz) * 14);
+      let xL = cx, xR = cx;
+      while (xL > 2 && this.ust[zb * S + xL] <= SU) xL--;
+      while (xR < S - 3 && this.ust[zb * S + xR] <= SU) xR++;
+      const dy = SU + 8;
+      const deste = (x, y) => {
+        for (let z = zb - 2; z <= zb + 2; z++) { this.koy(x, y, z, B.ASFALT); this.koy(x, y - 1, z, B.BETON); }
+        this.koy(x, y + 1, zb - 3, B.KESME); this.koy(x, y + 1, zb + 3, B.KESME);
+        this.koy(x, y, zb - 3, B.BETON); this.koy(x, y, zb + 3, B.BETON);
+        for (let z = zb - 3; z <= zb + 3; z++) this.dolu[z * S + x] = 1;
+      };
+      for (let x = xL; x <= xR; x++) {
+        deste(x, dy);
+        if ((x - xL) % 8 === 4) for (let y = 1; y < dy - 1; y++) { this.koy(x, y, zb - 1, B.BETON); this.koy(x, y, zb + 1, B.BETON); }
+      }
+      // Rampalar
+      for (const [bas, yon] of [[xL - 1, -1], [xR + 1, 1]]) {
+        let y = dy;
+        for (let x = bas; x >= 1 && x < S - 1; x += yon) {
+          if (y <= this.ust[zb * S + x]) break;
+          deste(x, y);
+          for (let yy = this.ust[zb * S + x] + 1; yy < y - 1; yy++) { this.koy(x, yy, zb, B.BETON); }
+          y--;
+        }
+      }
+      // Kuleler
+      for (const kx of [xL, xR]) for (const kz of [zb - 3, zb + 3]) for (let y = dy; y < dy + 14; y++) this.koy(kx, y, kz, B.BETON);
+      this.yerler.push({ ad: BB.KOPRU_ADI[this.il[0]] || 'Köprü', x: (xL + xR) / 2, z: zb });
+      this.loot.push({ x: (xL + xR) / 2 + 0.5, y: dy + 1, z: zb + 0.5, nadir: 1 });
+    }
+
+    nehirKoprusu() {
+      const x0 = Math.floor(S * 0.5) + 6;
+      const cz = Math.floor(this.nehirZ + Math.sin(x0 * 0.04 + this.faz) * 14);
+      let a = cz, b = cz;
+      while (a > 2 && this.ust[a * S + x0] <= SU) a--;
+      while (b < S - 3 && this.ust[b * S + x0] <= SU) b++;
+      for (let z = a; z <= b; z++) for (let x = x0 - 1; x <= x0 + 1; x++) {
+        if (this.ust[z * S + x] <= SU + 1) this.koy(x, SU + 1, z, B.TAHTA);
+        this.dolu[z * S + x] = 1;
+      }
+      this.yerler.push({ ad: 'Taş Köprü', x: x0, z: cz });
+    }
+
+    kale() {
+      const r = this.r;
+      let en = null;
+      for (let t = 0; t < 80; t++) {
+        const x = 24 + Math.floor(r() * (S - 48)), z = 24 + Math.floor(r() * (S - 48));
+        const h = this.ust[z * S + x];
+        if (h > SU + 2 && !this.dolu[z * S + x] && (!en || h > en.h)) en = { x, z, h };
+      }
+      if (!en) return;
+      const n = 22, x0 = en.x - 11, z0 = en.z - 11;
+      const duvar = (x, z, i, kapi) => {
+        const g = this.ust[z * S + x];
+        for (let y = g + 1; y <= g + 5; y++) { if (kapi && y <= g + 3) continue; this.koy(x, y, z, B.KESME); }
+        if (i % 2 === 0) this.koy(x, g + 6, z, B.KESME);
+      };
+      for (let i = 0; i < n; i++) {
+        duvar(x0 + i, z0, i, i >= 9 && i <= 12);
+        duvar(x0 + i, z0 + n - 1, i, false);
+        duvar(x0, z0 + i, i, false);
+        duvar(x0 + n - 1, z0 + i, i, i >= 9 && i <= 10);
+      }
+      for (const [kx, kz] of [[x0, z0], [x0 + n - 4, z0], [x0, z0 + n - 4], [x0 + n - 4, z0 + n - 4]]) {
+        const g = this.ust[(kz + 1) * S + kx + 1];
+        for (let dz = 0; dz < 4; dz++) for (let dx = 0; dx < 4; dx++) {
+          const kenarMi = dx === 0 || dz === 0 || dx === 3 || dz === 3;
+          for (let y = this.ust[(kz + dz) * S + kx + dx] + 1; y <= g + 9; y++) {
+            if (!kenarMi && y < g + 8) continue;
+            this.koy(kx + dx, y, kz + dz, B.KESME);
+          }
+          if (kenarMi && (dx + dz) % 2 === 0) this.koy(kx + dx, g + 10, kz + dz, B.KESME);
+        }
+      }
+      for (let i = 0; i < 5; i++) {
+        const x = x0 + 3 + Math.floor(r() * (n - 6)), z = z0 + 3 + Math.floor(r() * (n - 6));
+        this.loot.push({ x: x + 0.5, y: this.ust[z * S + x] + 1, z: z + 0.5, nadir: 1 });
+      }
+      this.sandikKoy(en.x, this.ust[en.z * S + en.x] + 1, en.z, 1);
+      this.isaretle(x0, z0, n, n, 1);
+      this.yerler.push({ ad: 'Kale', x: en.x, z: en.z });
+    }
+
+    peribacalari() {
+      const r = this.r; let ilk = null;
+      for (let i = 0; i < 30; i++) {
+        const x = 12 + Math.floor(r() * (S - 24)), z = 12 + Math.floor(r() * (S - 24)), k = z * S + x;
+        if (this.ust[k] <= SU + 1 || this.dolu[k]) continue;
+        const g = this.ust[k], ht = 7 + Math.floor(r() * 10), rb = 2 + r() * 1.8;
+        for (let dy = -2; dy < ht; dy++) {
+          const rr = rb * (1 - Math.max(0, dy) / ht) + 0.7, ri = Math.ceil(rr);
+          for (let dz = -ri; dz <= ri; dz++) for (let dx = -ri; dx <= ri; dx++) if (dx * dx + dz * dz <= rr * rr) this.koy(x + dx, g + dy, z + dz, B.TUF);
+        }
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let dy = 0; dy < 2; dy++) this.koy(x + dx, g + ht + dy, z + dz, B.TAS);
+        if (rb > 3 && ht > 10) { // içi oyulmuş kaya oda
+          this.kutuDoldur(x - 1, g + 1, z - 1, x + 1, g + 3, z + 1, 0);
+          this.kutuDoldur(x + 2, g + 1, z, x + 4, g + 2, z, 0);
+          this.loot.push({ x: x + 0.5, y: g + 1, z: z + 0.5, nadir: 1 });
+        }
+        this.isaretle(x - 4, z - 4, 9, 9, 0);
+        if (!ilk) ilk = { x, z };
+      }
+      if (ilk) this.yerler.push({ ad: 'Peribacaları', x: ilk.x, z: ilk.z });
+    }
+
+    traverten() {
+      const c = this.yerBul(4, 4, 99, 40, 30) || { x: S / 2, z: S / 2, y: this.ust[(S / 2) * S + S / 2] };
+      const cx = c.x + 2, cz = c.z + 2, tepe = c.y + 7;
+      for (let k = 5; k >= 0; k--) {
+        const R = 4 + k * 3, y = Math.floor(tepe - k * 1.5);
+        for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) {
+          const d = Math.hypot(dx, dz); if (d > R) continue;
+          const x = cx + dx, z = cz + dz; if (x < 1 || z < 1 || x >= S - 1 || z >= S - 1) continue;
+          for (let yy = this.ust[z * S + x] + 1; yy < y; yy++) this.koy(x, yy, z, B.MERMER);
+          this.koy(x, y, z, d > R - 0.9 || d < R - 3 ? B.MERMER : B.SU);
+          this.dolu[z * S + x] = 1;
+        }
+      }
+      this.yerler.push({ ad: 'Travertenler', x: cx, z: cz });
+      this.loot.push({ x: cx + 0.5, y: tepe + 1, z: cz + 0.5, nadir: 1 });
+    }
+
+    antikKent() {
+      const r = this.r;
+      const c = this.yerBul(16, 10, 3, 60, 10); if (!c) return;
+      const y = c.y;
+      for (let dz = 0; dz < 10; dz++) for (let dx = 0; dx < 16; dx++) {
+        const x = c.x + dx, z = c.z + dz;
+        for (let yy = this.ust[z * S + x] + 1; yy <= y; yy++) this.koy(x, yy, z, B.MERMER);
+        this.koy(x, y, z, B.MERMER);
+      }
+      for (let dx = 1; dx < 16; dx += 3) for (const dz of [1, 8]) {
+        const yuk = r() < 0.35 ? 1 + Math.floor(r() * 3) : 5;
+        for (let k = 1; k <= yuk; k++) this.koy(c.x + dx, y + k, c.z + dz, B.MERMER);
+        if (yuk === 5 && dx + 3 < 16 && r() < 0.6) for (let k = 0; k <= 3; k++) this.koy(c.x + dx + k, y + 6, c.z + dz, B.MERMER);
+      }
+      for (let i = 0; i < 6; i++) this.koy(c.x + Math.floor(r() * 16), y + 1, c.z + 2 + Math.floor(r() * 6), B.MERMER);
+      this.loot.push({ x: c.x + 8.5, y: y + 1, z: c.z + 5.5, nadir: 1 });
+      this.loot.push({ x: c.x + 3.5, y: y + 1, z: c.z + 4.5, nadir: 0 });
+      this.isaretle(c.x, c.z, 16, 10, 1);
+      this.yerler.push({ ad: 'Antik Kent', x: c.x + 8, z: c.z + 5 });
+    }
+
+    fabrika() {
+      const c = this.yerBul(14, 10, 3, 60, 10); if (!c) return;
+      const y = c.y, x0 = c.x, z0 = c.z, x1 = x0 + 13, z1 = z0 + 9, top = y + 7;
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+        for (let yy = this.ust[z * S + x] + 1; yy <= y; yy++) this.koy(x, yy, z, B.BETON);
+        const kenarMi = x === x0 || x === x1 || z === z0 || z === z1;
+        for (let yy = y + 1; yy < top; yy++) {
+          if (!kenarMi) { this.koy(x, yy, z, 0); continue; }
+          const pencere = (yy === y + 3 || yy === y + 4) && (x + z) % 3 === 0 && !((x === x0 || x === x1) && (z === z0 || z === z1));
+          this.koy(x, yy, z, pencere ? B.CAM : B.BETON);
+        }
+        this.koy(x, top, z, B.BETON);
+      }
+      this.kutuDoldur(x0 + 5, y + 1, z0, x0 + 7, y + 3, z0, 0);
+      for (let yy = y + 1; yy < y + 20; yy++) for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) this.koy(x1 - 2 + dx, yy, z1 - 2 + dz, B.TUGLA);
+      this.loot.push({ x: x0 + 4.5, y: y + 1, z: z0 + 4.5, nadir: 0 });
+      this.loot.push({ x: x0 + 9.5, y: y + 1, z: z0 + 5.5, nadir: 1 });
+      this.sandikKoy(x0 + 1, y + 1, z1 - 1, 0);
+      this.isaretle(x0, z0, 14, 10, 2);
+      this.yerler.push({ ad: 'Sanayi', x: x0 + 7, z: z0 + 5 });
+    }
+
+    han() {
+      const c = this.yerBul(15, 15, 3, 60, 12); if (!c) return;
+      const y = c.y, x0 = c.x, z0 = c.z, n = 15, top = y + 5;
+      for (let dz = 0; dz < n; dz++) for (let dx = 0; dx < n; dx++) {
+        const x = x0 + dx, z = z0 + dz;
+        for (let yy = this.ust[z * S + x] + 1; yy <= y; yy++) this.koy(x, yy, z, B.KESME);
+        this.koy(x, y, z, B.KESME);
+        const dis = dx === 0 || dz === 0 || dx === n - 1 || dz === n - 1;
+        const ic = dx >= 3 && dx <= n - 4 && dz >= 3 && dz <= n - 4;
+        const icDuvar = (dx === 3 || dx === n - 4 || dz === 3 || dz === n - 4) && ic;
+        for (let yy = y + 1; yy < top; yy++) {
+          if (dis) this.koy(x, yy, z, yy === top - 1 ? B.CINI : B.KESME);
+          else if (icDuvar && yy >= top - 2) this.koy(x, yy, z, B.KESME);
+          else this.koy(x, yy, z, 0);
+        }
+        if (!ic || icDuvar) this.koy(x, top, z, B.KESME);
+      }
+      // kapılar
+      this.kutuDoldur(x0 + 6, y + 1, z0, x0 + 8, y + 3, z0, 0);
+      this.kutuDoldur(x0 + 6, y + 1, z0 + n - 1, x0 + 8, y + 3, z0 + n - 1, 0);
+      // köşe kubbeleri
+      for (const [kx, kz] of [[x0 + 1, z0 + 1], [x0 + n - 2, z0 + 1], [x0 + 1, z0 + n - 2], [x0 + n - 2, z0 + n - 2]]) {
+        for (let dy = 0; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+          if (Math.hypot(dx, dy * 1.1, dz) <= 2.3) this.koy(kx + dx, top + 1 + dy, kz + dz, B.KURSUN);
+        }
+      }
+      // avluda pazar tezgâhları
+      for (const sx of [x0 + 5, x0 + 9]) {
+        for (let k = 0; k < 3; k++) this.koy(sx, y + 1, z0 + 6 + k, B.TAHTA);
+        this.koy(sx - 1, y + 1, z0 + 6, B.KUTUK); this.koy(sx - 1, y + 2, z0 + 6, B.KUTUK);
+        for (let k = 0; k < 3; k++) this.koy(sx - 1, y + 3, z0 + 6 + k, B.KIREMIT);
+      }
+      for (const [lx, lz] of [[x0 + 1.5, z0 + 7.5], [x0 + 13.5, z0 + 7.5], [x0 + 7.5, z0 + 1.5], [x0 + 7.5, z0 + 7.5]]) this.loot.push({ x: lx, y: y + 1, z: lz, nadir: 0 });
+      this.sandikKoy(x0 + 1, y + 1, z0 + 1, 1);
+      this.isaretle(x0, z0, n, n, 2);
+      this.yerler.push({ ad: 'Han ve Çarşı', x: x0 + 7, z: z0 + 7 });
+    }
+
+    liman() {
+      const k = this.kenar[0], r = this.r;
+      const ofs = Math.floor(S * (0.3 + r() * 0.4));
+      const adim = k === 0 ? [0, -1] : k === 1 ? [1, 0] : k === 2 ? [0, 1] : [-1, 0];
+      let x = k === 0 || k === 2 ? ofs : S / 2, z = k === 0 || k === 2 ? S / 2 : ofs;
+      let t = 0;
+      while (t++ < S && this.ust[z * S + x] > SU) { x += adim[0]; z += adim[1]; if (x < 2 || z < 2 || x > S - 3 || z > S - 3) return; }
+      const yan = [adim[1], adim[0]];
+      for (let i = 0; i < 14; i++) {
+        const px = x + adim[0] * i, pz = z + adim[1] * i;
+        for (let w = -1; w <= 1; w++) this.koy(px + yan[0] * w, SU + 1, pz + yan[1] * w, B.TAHTA);
+        if (i % 4 === 0) for (let y = this.ust[pz * S + px] + 1; y <= SU; y++) { this.koy(px + yan[0] * 2, y, pz + yan[1] * 2, B.KUTUK); this.koy(px - yan[0] * 2, y, pz - yan[1] * 2, B.KUTUK); }
+      }
+      // konteynerler (karada)
+      const renk = [B.TUGLA, B.CINI, B.BETON];
+      for (let i = 0; i < 3; i++) {
+        const cx = x - adim[0] * (4 + i * 3) + yan[0] * 4, cz = z - adim[1] * (4 + i * 3) + yan[1] * 4;
+        const g = this.ust[cz * S + cx]; if (g <= SU) continue;
+        this.kutuDoldur(Math.min(cx, cx + yan[0] * 4), g + 1, Math.min(cz, cz + yan[1] * 4), Math.max(cx, cx + yan[0] * 4) + (yan[0] ? 0 : 1), g + 2, Math.max(cz, cz + yan[1] * 4) + (yan[1] ? 0 : 1), renk[i]);
+      }
+      const ux = x + adim[0] * 13, uz = z + adim[1] * 13;
+      this.loot.push({ x: ux + 0.5, y: SU + 2, z: uz + 0.5, nadir: 1 });
+      this.yerler.push({ ad: 'Liman', x, z });
+    }
+
+    ev(x0, z0, w, d, g, stil, katlar) {
+      const M = STIL[stil], r = this.r;
+      const yuk = 4 * katlar;
+      for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+        const x = x0 + dx, z = z0 + dz;
+        for (let y = this.ust[z * S + x] + 1; y < g; y++) this.koy(x, y, z, M.taban);
+        const kenar = dx === 0 || dz === 0 || dx === w - 1 || dz === d - 1;
+        const kose = (dx === 0 || dx === w - 1) && (dz === 0 || dz === d - 1);
+        this.koy(x, g, z, kenar ? M.taban : B.TAHTA);
+        for (let y = 1; y <= yuk; y++) {
+          if (!kenar) { this.koy(x, g + y, z, (y % 4 === 0 && y < yuk) ? B.TAHTA : 0); continue; }
+          const pen = (y % 4 === 2 || y % 4 === 3) && !kose && ((dx + dz) % 3 === 1);
+          this.koy(x, g + y, z, kose ? M.kose : pen ? B.CAM : (stil === 'ahsap' && y === 1 ? B.TAS : M.duvar));
+        }
+      }
+      // kat arası merdiven
+      for (let k = 1; k < katlar; k++) for (let s = 1; s <= 4 && s < w - 1; s++) {
+        this.koy(x0 + s, g + (k - 1) * 4 + s, z0 + d - 2, B.TAHTA);
+        for (let c = 1; c <= 3; c++) this.koy(x0 + s, g + (k - 1) * 4 + s + c, z0 + d - 2, 0);
+      }
+      // kapı
+      const kx = x0 + Math.floor(w / 2);
+      this.koy(kx, g + 1, z0, 0); this.koy(kx, g + 2, z0, 0);
+      // çatı
+      if (M.cati === 'kiremit') {
+        for (let i = 0; ; i++) {
+          const xa = x0 - 1 + i, xb = x0 + w - i, za = z0 - 1 + i, zb = z0 + d - i;
+          if (xa > xb || za > zb) break;
+          const y = g + yuk + 1 + i;
+          for (let z = za; z <= zb; z++) for (let x = xa; x <= xb; x++) {
+            if (x === xa || x === xb || z === za || z === zb || xa === xb || za === zb) this.koy(x, y, z, B.KIREMIT);
+          }
+        }
+      } else {
+        for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+          this.koy(x0 + dx, g + yuk + 1, z0 + dz, M.catiBlok);
+          if (dx === 0 || dz === 0 || dx === w - 1 || dz === d - 1) this.koy(x0 + dx, g + yuk + 2, z0 + dz, M.catiBlok);
+        }
+      }
+      this.loot.push({ x: x0 + w / 2, y: g + 1, z: z0 + d / 2, nadir: 0 });
+      if (katlar > 1) this.loot.push({ x: x0 + 1.5, y: g + 5, z: z0 + 1.5, nadir: 0 });
+      if (r() < 0.35) this.sandikKoy(x0 + 1, g + 1, z0 + 1, 0);
+      this.isaretle(x0, z0, w, d, 2);
+    }
+
+    evler() {
+      const f = this.f, r = this.r;
+      const sayi = f.sehir ? 26 : f.koy ? 11 : f.tasyamac ? 22 : 15;
+      const tol = f.tasyamac ? 5 : 2;
+      for (let i = 0; i < sayi; i++) {
+        const w = 5 + Math.floor(r() * 4), d = 5 + Math.floor(r() * 4);
+        const c = this.yerBul(w, d, tol, 40, 6); if (!c) continue;
+        let stil = this.P.stil, kat = 1;
+        if (f.sehir && r() < 0.35) { stil = 'modern'; kat = 2 + Math.floor(r() * 2); }
+        else if (r() < 0.25) kat = 2;
+        this.ev(c.x, c.z, w, d, c.y + 1, stil, kat);
+      }
+    }
+
+    // Oda + yüzeye çıkan merdiven
+    oda(x, ry, z, duvar, zemin) {
+      this.kutuDoldur(x - 3, ry - 1, z - 3, x + 3, ry + 3, z + 3, duvar);
+      this.kutuDoldur(x - 2, ry, z - 2, x + 2, ry + 2, z + 2, 0);
+      if (zemin) this.kutuDoldur(x - 1, ry - 1, z - 1, x + 1, ry - 1, z + 1, zemin);
+    }
+    merdiven(x, ry, z, yon) {
+      for (let i = 0; i < 30; i++) {
+        const X = x + yon * (3 + i), yy = ry + i;
+        if (X < 1 || X >= S - 1) break;
+        this.koy(X, yy - 1, z, B.KESME);
+        for (let c = 0; c < 3; c++) this.koy(X, yy + c, z, 0);
+        if (yy > this.ust[z * S + X]) break;
+      }
+    }
+
+    gizliOda() {
+      const r = this.r;
+      for (let t = 0; t < 120; t++) {
+        const x = 16 + Math.floor(r() * (S - 32)), z = 16 + Math.floor(r() * (S - 32));
+        const g = this.ust[z * S + x];
+        if (g < SU + 4 || this.dolu[z * S + x] || this.al(x, g, z) === B.SU) continue;
+        const ry = g - 8; if (ry < 3) continue;
+        this.oda(x, ry, z, B.KESME, B.CINI);
+        this.merdiven(x, ry, z, 1);
+        this.sandikKoy(x - 2, ry, z - 2, 2);
+        this.loot.push({ x: x + 0.5, y: ry, z: z + 0.5, nadir: 2 });
+        this.gizli = { x: x + 0.5, y: ry, z: z + 0.5 };
+        return;
+      }
+    }
+
+    yeraltiSehri() {
+      const c = this.yerBul(6, 6, 6, 60, 30); if (!c) return;
+      const cx = c.x + 3, cz = c.z + 3;
+      let mn = 99;
+      for (let dz = -12; dz <= 12; dz++) for (let dx = -12; dx <= 12; dx++) mn = Math.min(mn, this.ust[(cz + dz) * S + cx + dx]);
+      const ry = Math.max(3, mn - 9);
+      const duvar = this.il[0] === 67 ? B.TAS : B.TUF;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const x = cx + i * 9, z = cz + j * 9;
+        this.oda(x, ry, z, duvar, 0);
+        this.loot.push({ x: x + 0.5, y: ry, z: z + 0.5, nadir: (i === 0 && j === 0) ? 2 : 1 });
+      }
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const x = cx + i * 9, z = cz + j * 9;
+        if (i < 1) this.kutuDoldur(x + 2, ry, z, x + 7, ry + 1, z + 1, 0);
+        if (j < 1) this.kutuDoldur(x, ry, z + 2, x + 1, ry + 1, z + 7, 0);
+      }
+      this.merdiven(cx + 9, ry, cz, 1);
+      this.sandikKoy(cx - 2, ry, cz - 2, 1);
+      this.yerler.push({ ad: BB.YERALTI_ADI[this.il[0]] || 'Yeraltı Geçitleri', x: cx + 14, z: cz });
+    }
+
+    agac(x, y, z, tur) {
+      const r = this.r;
+      if (tur === 'zeytin') {
+        const h = 2 + Math.floor(r() * 2);
+        for (let i = 0; i < h; i++) this.koy(x, y + i, z, B.KUTUK);
+        for (let dy = 0; dy < 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+          if (Math.abs(dx) + Math.abs(dz) > 3 || (dy === 1 && Math.abs(dx) + Math.abs(dz) > 2)) continue;
+          if (!this.al(x + dx, y + h + dy, z + dz)) this.koy(x + dx, y + h + dy, z + dz, B.ZEYTIN);
+        }
+      } else if (tur === 'kozalakli') {
+        const h = 6 + Math.floor(r() * 4);
+        for (let i = 0; i < h; i++) this.koy(x, y + i, z, B.KUTUK);
+        for (let dy = 2; dy <= h; dy++) {
+          const rr = Math.max(0, Math.round((h - dy) / 2.5)) + (dy === h ? 0 : 0);
+          for (let dz = -rr; dz <= rr; dz++) for (let dx = -rr; dx <= rr; dx++) {
+            if (Math.abs(dx) + Math.abs(dz) > rr + 0.5) continue;
+            if (!this.al(x + dx, y + dy, z + dz)) this.koy(x + dx, y + dy, z + dz, B.YAPRAK);
+          }
+        }
+        this.koy(x, y + h, z, B.YAPRAK);
+      } else {
+        const h = 4 + Math.floor(r() * 2);
+        for (let i = 0; i < h; i++) this.koy(x, y + i, z, B.KUTUK);
+        for (let dy = -1; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+          if (dx * dx + dz * dz + dy * dy > 5.5) continue;
+          if (!this.al(x + dx, y + h - 1 + dy, z + dz)) this.koy(x + dx, y + h - 1 + dy, z + dz, B.YAPRAK);
+        }
+      }
+    }
+
+    bitkiler() {
+      const f = this.f, r = this.r, P = this.P;
+      let yog = P.agacYog;
+      if (f.orman) yog *= 3.5;
+      if (f.sehir) yog *= 0.5;
+      for (let z = 3; z < S - 3; z++) for (let x = 3; x < S - 3; x++) {
+        const k = z * S + x; if (this.dolu[k]) continue;
+        const g = this.ust[k]; if (g <= SU + 1) continue;
+        const b = this.al(x, g, z);
+        if (b !== B.CIMEN && b !== B.BOZKIR && b !== B.KAR && b !== B.KURU) continue;
+        if (f.cay && z % 3 === 0 && b === B.CIMEN && r() < 0.85 && x % 24 < 18) { this.koy(x, g + 1, z, B.CAY); continue; }
+        if (f.findik && b === B.CIMEN && r() < 0.06) { this.koy(x, g + 1, z, B.YAPRAK); if (r() < 0.5) this.koy(x, g + 2, z, B.YAPRAK); continue; }
+        if (f.meyve && x % 6 === 0 && z % 6 === 0 && r() < 0.8) { this.agac(x, g + 1, z, 'yaprakli'); continue; }
+        if (r() < yog) {
+          let tur = P.agac;
+          if (f.zeytin && r() < 0.7) tur = 'zeytin';
+          if (b === B.KAR) tur = 'kozalakli';
+          this.agac(x, g + 1, z, tur);
+        }
+      }
+    }
+
+    haritaResmi() {
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const g = c.getContext('2d'); const img = g.createImageData(S, S);
+      const renk = BB.BLOK.map(b => { const n = parseInt(b[5].slice(1).padEnd(6, '0'), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; });
+      for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+        let y = H - 1; while (y > 0 && !this.al(x, y, z)) y--;
+        const b = this.al(x, y, z); const c0 = renk[b];
+        const k = 0.7 + (y / H) * 0.6;
+        const o = (z * S + x) * 4;
+        img.data[o] = Math.min(255, c0[0] * k); img.data[o + 1] = Math.min(255, c0[1] * k); img.data[o + 2] = Math.min(255, c0[2] * k); img.data[o + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      this.harita = c;
+    }
+
+    // ---------------- AĞ (MESH) ----------------
+    occ(x, y, z) { return BB.BLOK[this.al(x, y, z)][4] === 1 ? 1 : 0; }
+    parcaAgi(p) {
+      TO.n = 0; TT.n = 0;
+      const x0 = p.cx * CH, z0 = p.cz * CH, v = this.v;
+      const ao = [3, 3, 3, 3];
+      for (let y = 0; y < H; y++) for (let z = z0; z < z0 + CH; z++) for (let x = x0; x < x0 + CH; x++) {
+        const b = v[(y * S + z) * S + x]; if (!b) continue;
+        const D = BB.BLOK[b], tur = D[4];
+        for (let f = 0; f < 6; f++) {
+          const n = YON[f];
+          const nb = this.al(x + n[0], y + n[1], z + n[2]);
+          const nk = BB.BLOK[nb][4];
+          let ciz;
+          if (tur === 1) ciz = nk !== 1;
+          else if (tur === 2 || tur === 3) ciz = nk !== 1 && nb !== b;
+          else ciz = nb === 0 || (nk !== 1 && nk !== 4 && f !== 3);
+          if (!ciz) continue;
+          const ti = BB.TILE[f === 2 ? D[1] : f === 3 ? D[3] : D[2]];
+          const u0 = (ti % 16) / 16, v0 = Math.floor(ti / 16) / 16;
+          const hedef = tur >= 3 ? TT : TO;
+          if (tur <= 2) {
+            const na = f >> 1, a1 = na === 0 ? 1 : 0, a2 = na === 2 ? 1 : 2;
+            const px = x + n[0], py = y + n[1], pz = z + n[2];
+            for (let c = 0; c < 4; c++) {
+              const k = KOSE[f][c];
+              const d1 = [0, 0, 0], d2 = [0, 0, 0];
+              d1[a1] = k[a1] ? 1 : -1; d2[a2] = k[a2] ? 1 : -1;
+              const s1 = this.occ(px + d1[0], py + d1[1], pz + d1[2]);
+              const s2 = this.occ(px + d2[0], py + d2[1], pz + d2[2]);
+              const cc = this.occ(px + d1[0] + d2[0], py + d1[1] + d2[1], pz + d1[2] + d2[2]);
+              ao[c] = s1 && s2 ? 0 : 3 - (s1 + s2 + cc);
+            }
+          } else { ao[0] = ao[1] = ao[2] = ao[3] = 3; }
+          const ters = ao[0] + ao[2] < ao[1] + ao[3];
+          const sira = ters ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3];
+          const ustSu = tur === 4 && this.al(x, y + 1, z) !== b;
+          for (let s = 0; s < 6; s++) {
+            const i = sira[s], k = KOSE[f][i];
+            let yy = y + k[1];
+            if (ustSu && k[1] === 1) yy -= 0.12;
+            hedef.ekle(x + k[0], yy, z + k[2], u0 + EPS + UVK[i][0] * (US - 2 * EPS), v0 + EPS + UVK[i][1] * (US - 2 * EPS), PAY[f] * AOK[ao[i]]);
+          }
+        }
+      }
+      return { o: TO.bitir(), t: TT.bitir() };
+    }
+    parcaKirlet(x, z) {
+      const n = S / CH;
+      const isaret = (cx, cz) => { if (cx >= 0 && cz >= 0 && cx < n && cz < n) this.parcalar[cz * n + cx].kirli = true; };
+      const cx = Math.floor(x / CH), cz = Math.floor(z / CH);
+      isaret(cx, cz);
+      if (x % CH === 0) isaret(cx - 1, cz); if (x % CH === CH - 1) isaret(cx + 1, cz);
+      if (z % CH === 0) isaret(cx, cz - 1); if (z % CH === CH - 1) isaret(cx, cz + 1);
+    }
+    blokDegistir(x, y, z, b) {
+      if (x < 0 || z < 0 || x >= S || z >= S || y < 1 || y >= H) return false;
+      this.koy(x, y, z, b);
+      this.ust[z * S + x] = this.zemin(x, z);
+      this.parcaKirlet(x, z);
+      if (this.harita) {
+        const g = this.harita.getContext('2d');
+        let yy = H - 1; while (yy > 0 && !this.al(x, yy, z)) yy--;
+        g.fillStyle = BB.BLOK[this.al(x, yy, z)][5]; g.fillRect(x, z, 1, 1);
+      }
+      return true;
+    }
+
+    // DDA ışın izleme. filtre(b) true ise isabet.
+    isin(ox, oy, oz, dx, dy, dz, maxD, filtre) {
+      let x = Math.floor(ox), y = Math.floor(oy), z = Math.floor(oz);
+      const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
+      const tdx = Math.abs(1 / dx), tdy = Math.abs(1 / dy), tdz = Math.abs(1 / dz);
+      let tmx = dx === 0 ? Infinity : (dx > 0 ? x + 1 - ox : ox - x) * tdx;
+      let tmy = dy === 0 ? Infinity : (dy > 0 ? y + 1 - oy : oy - y) * tdy;
+      let tmz = dz === 0 ? Infinity : (dz > 0 ? z + 1 - oz : oz - z) * tdz;
+      let nx = 0, ny = 0, nz = 0, t = 0;
+      while (t <= maxD) {
+        const b = this.al(x, y, z);
+        if (b && filtre(b)) return { x, y, z, nx, ny, nz, d: t, b };
+        if (tmx < tmy && tmx < tmz) { x += sx; t = tmx; tmx += tdx; nx = -sx; ny = 0; nz = 0; }
+        else if (tmy < tmz) { y += sy; t = tmy; tmy += tdy; nx = 0; ny = -sy; nz = 0; }
+        else { z += sz; t = tmz; tmz += tdz; nx = 0; ny = 0; nz = -sz; }
+        if (y < 0 || y >= H + 20) return null;
+      }
+      return null;
+    }
+
+    // Patlama: yarıçap içindeki blokları yok eder (ana kaya ve su hariç)
+    patlat(cx, cy, cz, R) {
+      const ri = Math.ceil(R);
+      for (let dy = -ri; dy <= ri; dy++) for (let dz = -ri; dz <= ri; dz++) for (let dx = -ri; dx <= ri; dx++) {
+        if (dx * dx + dy * dy + dz * dz > R * R) continue;
+        const x = Math.floor(cx) + dx, y = Math.floor(cy) + dy, z = Math.floor(cz) + dz;
+        const b = this.al(x, y, z);
+        if (!b || b === B.ANAKAYA || b === B.SU || y < 1) continue;
+        if (b === B.SANDIK) continue;
+        this.koy(x, y, z, 0);
+        this.parcaKirlet(x, z);
+      }
+      for (let dz = -ri; dz <= ri; dz++) for (let dx = -ri; dx <= ri; dx++) {
+        const x = Math.floor(cx) + dx, z = Math.floor(cz) + dz;
+        if (x >= 0 && z >= 0 && x < S && z < S) this.ust[z * S + x] = this.zemin(x, z);
+      }
+    }
+  }
+  BB.Dunya = Dunya;
+})();
