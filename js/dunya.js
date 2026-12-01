@@ -194,7 +194,7 @@
       this.bitkiler();
       this.ustGuncelle();
       // Rastgele açık alan ganimet noktaları
-      for (let i = 0; i < Math.round(70 * af); i++) {
+      for (let i = 0; i < Math.round(110 * af); i++) {
         const x = 4 + Math.floor(r() * (S - 8)), z = 4 + Math.floor(r() * (S - 8));
         const y = this.ust[z * S + x];
         if (this.al(x, y, z) !== B.SU) this.loot.push({ x: x + 0.5, y: y + 1, z: z + 0.5, nadir: 0 });

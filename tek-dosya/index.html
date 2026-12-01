@@ -1667,7 +1667,7 @@ void main(){ float t = smoothstep(-0.05, 0.55, vY); gl_FragColor = vec4(mix(uUfu
       this.bitkiler();
       this.ustGuncelle();
       // Rastgele açık alan ganimet noktaları
-      for (let i = 0; i < Math.round(70 * af); i++) {
+      for (let i = 0; i < Math.round(110 * af); i++) {
         const x = 4 + Math.floor(r() * (S - 8)), z = 4 + Math.floor(r() * (S - 8));
         const y = this.ust[z * S + x];
         if (this.al(x, y, z) !== B.SU) this.loot.push({ x: x + 0.5, y: y + 1, z: z + 0.5, nadir: 0 });
@@ -4110,7 +4110,7 @@ void main(){ float t = smoothstep(-0.05, 0.55, vY); gl_FragColor = vec4(mix(uUfu
     }
     if (p.dusmus) return;
 
-    p.atesBekle -= dt; p.geriTepme = Math.max(0, p.geriTepme - dt * 6); p.yayilim = Math.max(0, (p.yayilim || 0) - dt * 0.08);
+    p.atesBekle -= dt; p.geriTepme = Math.max(0, p.geriTepme - dt * 6); p.yumruk = Math.max(0, (p.yumruk || 0) - dt * 4.5); p.yayilim = Math.max(0, (p.yayilim || 0) - dt * 0.08);
     // tedavi
     if (p.tedavi) {
       p.tedavi.kalan -= dt;
@@ -4150,6 +4150,19 @@ void main(){ float t = smoothstep(-0.05, 0.55, vY); gl_FragColor = vec4(mix(uUfu
             if (kalan < 12) O.soyle('mermiAz', 40);
           }
         } else if (p.atesBekle <= 0) { p.atesBekle = 0.3; SES.bos(); sarjorDegistir(); }
+      } else if ((G.ates || otoAtes(p, null)) && !w && !p.tedavi && !p.parasut && !p.arac && !p.dusmus && p.atesBekle <= 0) {
+        // Silah yokken yumruk (PUBG gibi)
+        p.atesBekle = 0.45; p.yumruk = 1; p.yumrukSol = !p.yumrukSol;
+        let hedef = null, hd = 2.2;
+        for (const o of O.herkes) {
+          if (o === p || !o.canli || (o.takim === p.takim && O.takimBoyu > 1)) continue;
+          const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
+          if (d > hd || Math.abs(o.y - p.y) > 1.6) continue;
+          if ((dx * dir[0] + dz * dir[2]) / (d || 1) < 0.55) continue;
+          hedef = o; hd = d;
+        }
+        if (hedef) { O.hasarVer(hedef, 14, p, false, 'Yumruk'); SES.isabet(false); BB.Arayuz.isabet(false); }
+        else SES.bos();
       }
     }
     etkilesim(tusBasildi('KeyE') || G.alIstek, dt);
@@ -5155,6 +5168,16 @@ void main(){ float t = smoothstep(-0.05, 0.55, vY); gl_FragColor = vec4(mix(uUfu
       BB.R.varlikBasla(proj, [0, 0, 0], false);
       const sal = Math.sin(O.zaman * 9) * Math.min(1, Math.hypot(p.vx, p.vz) / 4) * 0.015;
       M.birim(taban);
+      if (!w) {
+        // yumruklar
+        const kk = p.kiyafet || BB.KIYAFETLER[0], kolR = renk(kk.govde), eldiven = renk('#3a3226');
+        for (const yan of [-1, 1]) {
+          const vur = (p.yumrukSol ? yan < 0 : yan > 0) ? Math.sin((p.yumruk || 0) * Math.PI) : 0;
+          M.birim(taban); M.tasi(taban, yan * 0.2, -0.28 + sal + vur * 0.08, -0.5 - vur * 0.32);
+          sekil('kure', taban, 0, 0, 0, 0, 0.11, 0.1, 0.12, eldiven);
+          sekil('silindir', taban, yan * 0.03, -0.05, 0.25, 1.35, 0.09, 0.45, 0.09, kolR);
+        }
+      }
       if (w) {
         const nis = p.nisan ? 1 : 0;
         const dol = p.dolum ? Math.sin(Math.min(1, (W.dolum - p.dolum) / W.dolum) * Math.PI) : 0;
@@ -5733,7 +5756,16 @@ void main(){ float t = smoothstep(-0.05, 0.55, vY); gl_FragColor = vec4(mix(uUfu
     $('#nisangah').style.visibility = surus || p.ucakta ? 'hidden' : '';
     if (surus) { $('#silah-ad').textContent = ({ tekne: '⛵ ', motosiklet: '🏍 ', helikopter: '🚁 ', kamyon: '🚚 ', arazi: '🚙 ' }[p.arac.tur] || '🚗 ') + BB.ARAC[p.arac.tur].ad + (p.arac.tur === 'helikopter' ? ' · ' + Math.round(p.arac.y - O.zeminAlti(p.arac.x, p.arac.y, p.arac.z)) + ' m' : ''); $('#mermi').textContent = Math.round(Math.abs(p.arac.hiz) * 3.6) + ' km/sa · ⛽' + Math.round(p.arac.yakit) + '% · 🔧' + Math.max(0, Math.round(p.arac.hp / BB.ARAC[p.arac.tur].hp * 100)) + '%'; }
     else if (p.ucakta) $('#silah-ad').textContent = '✈ Uçaktasın — istediğin yerde ATLA';
-    else $('#silah-ad').textContent = w ? W.ad : 'Silah yok';
+    else if (w) $('#silah-ad').textContent = W.ad;
+    else {
+      // silah yokken en yakın silahı göster (yumrukla vurabilirsin)
+      let en = null, ed = 1e9;
+      for (const e of O.esyalar) if (e.e.tur === 'silah') { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < ed) { ed = d; en = e; } }
+      if (en && ed < 120) {
+        const a = Math.atan2(-(en.x - p.x), -(en.z - p.z)) - p.yaw, ok = ['⬆', '↖', '⬅', '↙', '⬇', '↘', '➡', '↗'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+        $('#silah-ad').textContent = '👊 Yumruk · En yakın silah ' + Math.round(ed * (O.dunya.metre || 1)) + ' m ' + ok;
+      } else $('#silah-ad').textContent = '👊 Yumruk · Evlerde silah ara';
+    }
     if (p.ucakta) $('#mermi').textContent = Math.round((1 - O.ucak.t) * O.ucak.sure) + ' sn';
     else if (!surus) $('#mermi').textContent = w ? (p.dolum ? 'Dolduruluyor…' : w.icinde + ' / ' + p.mermi[W.mermi]) : '';
     $('#slotlar').innerHTML = p.silahlar.map((s, i) => '<span class="' + (i === p.aktif && p.mod === 'silah' ? 'secili' : '') + '">' + (i + 1) + ' ' + (s ? BB.SILAHLAR[s.k].ad : '—') + '</span>').join('') +

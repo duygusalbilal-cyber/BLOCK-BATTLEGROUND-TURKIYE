@@ -503,7 +503,16 @@
     $('#nisangah').style.visibility = surus || p.ucakta ? 'hidden' : '';
     if (surus) { $('#silah-ad').textContent = ({ tekne: '⛵ ', motosiklet: '🏍 ', helikopter: '🚁 ', kamyon: '🚚 ', arazi: '🚙 ' }[p.arac.tur] || '🚗 ') + BB.ARAC[p.arac.tur].ad + (p.arac.tur === 'helikopter' ? ' · ' + Math.round(p.arac.y - O.zeminAlti(p.arac.x, p.arac.y, p.arac.z)) + ' m' : ''); $('#mermi').textContent = Math.round(Math.abs(p.arac.hiz) * 3.6) + ' km/sa · ⛽' + Math.round(p.arac.yakit) + '% · 🔧' + Math.max(0, Math.round(p.arac.hp / BB.ARAC[p.arac.tur].hp * 100)) + '%'; }
     else if (p.ucakta) $('#silah-ad').textContent = '✈ Uçaktasın — istediğin yerde ATLA';
-    else $('#silah-ad').textContent = w ? W.ad : 'Silah yok';
+    else if (w) $('#silah-ad').textContent = W.ad;
+    else {
+      // silah yokken en yakın silahı göster (yumrukla vurabilirsin)
+      let en = null, ed = 1e9;
+      for (const e of O.esyalar) if (e.e.tur === 'silah') { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < ed) { ed = d; en = e; } }
+      if (en && ed < 120) {
+        const a = Math.atan2(-(en.x - p.x), -(en.z - p.z)) - p.yaw, ok = ['⬆', '↖', '⬅', '↙', '⬇', '↘', '➡', '↗'][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
+        $('#silah-ad').textContent = '👊 Yumruk · En yakın silah ' + Math.round(ed * (O.dunya.metre || 1)) + ' m ' + ok;
+      } else $('#silah-ad').textContent = '👊 Yumruk · Evlerde silah ara';
+    }
     if (p.ucakta) $('#mermi').textContent = Math.round((1 - O.ucak.t) * O.ucak.sure) + ' sn';
     else if (!surus) $('#mermi').textContent = w ? (p.dolum ? 'Dolduruluyor…' : w.icinde + ' / ' + p.mermi[W.mermi]) : '';
     $('#slotlar').innerHTML = p.silahlar.map((s, i) => '<span class="' + (i === p.aktif && p.mod === 'silah' ? 'secili' : '') + '">' + (i + 1) + ' ' + (s ? BB.SILAHLAR[s.k].ad : '—') + '</span>').join('') +

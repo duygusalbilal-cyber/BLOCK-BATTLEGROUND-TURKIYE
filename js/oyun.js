@@ -361,7 +361,7 @@
     }
     if (p.dusmus) return;
 
-    p.atesBekle -= dt; p.geriTepme = Math.max(0, p.geriTepme - dt * 6); p.yayilim = Math.max(0, (p.yayilim || 0) - dt * 0.08);
+    p.atesBekle -= dt; p.geriTepme = Math.max(0, p.geriTepme - dt * 6); p.yumruk = Math.max(0, (p.yumruk || 0) - dt * 4.5); p.yayilim = Math.max(0, (p.yayilim || 0) - dt * 0.08);
     // tedavi
     if (p.tedavi) {
       p.tedavi.kalan -= dt;
@@ -401,6 +401,19 @@
             if (kalan < 12) O.soyle('mermiAz', 40);
           }
         } else if (p.atesBekle <= 0) { p.atesBekle = 0.3; SES.bos(); sarjorDegistir(); }
+      } else if ((G.ates || otoAtes(p, null)) && !w && !p.tedavi && !p.parasut && !p.arac && !p.dusmus && p.atesBekle <= 0) {
+        // Silah yokken yumruk (PUBG gibi)
+        p.atesBekle = 0.45; p.yumruk = 1; p.yumrukSol = !p.yumrukSol;
+        let hedef = null, hd = 2.2;
+        for (const o of O.herkes) {
+          if (o === p || !o.canli || (o.takim === p.takim && O.takimBoyu > 1)) continue;
+          const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz);
+          if (d > hd || Math.abs(o.y - p.y) > 1.6) continue;
+          if ((dx * dir[0] + dz * dir[2]) / (d || 1) < 0.55) continue;
+          hedef = o; hd = d;
+        }
+        if (hedef) { O.hasarVer(hedef, 14, p, false, 'Yumruk'); SES.isabet(false); BB.Arayuz.isabet(false); }
+        else SES.bos();
       }
     }
     etkilesim(tusBasildi('KeyE') || G.alIstek, dt);
@@ -1406,6 +1419,16 @@
       BB.R.varlikBasla(proj, [0, 0, 0], false);
       const sal = Math.sin(O.zaman * 9) * Math.min(1, Math.hypot(p.vx, p.vz) / 4) * 0.015;
       M.birim(taban);
+      if (!w) {
+        // yumruklar
+        const kk = p.kiyafet || BB.KIYAFETLER[0], kolR = renk(kk.govde), eldiven = renk('#3a3226');
+        for (const yan of [-1, 1]) {
+          const vur = (p.yumrukSol ? yan < 0 : yan > 0) ? Math.sin((p.yumruk || 0) * Math.PI) : 0;
+          M.birim(taban); M.tasi(taban, yan * 0.2, -0.28 + sal + vur * 0.08, -0.5 - vur * 0.32);
+          sekil('kure', taban, 0, 0, 0, 0, 0.11, 0.1, 0.12, eldiven);
+          sekil('silindir', taban, yan * 0.03, -0.05, 0.25, 1.35, 0.09, 0.45, 0.09, kolR);
+        }
+      }
       if (w) {
         const nis = p.nisan ? 1 : 0;
         const dol = p.dolum ? Math.sin(Math.min(1, (W.dolum - p.dolum) / W.dolum) * Math.PI) : 0;
