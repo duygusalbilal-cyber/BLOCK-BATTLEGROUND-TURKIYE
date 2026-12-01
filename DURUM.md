@@ -1,6 +1,8 @@
-# Geliştirme Durumu — v0.11
+# Geliştirme Durumu — v0.12
 
-> v0.11: Kale, han, Boğaz asma köprüsü ve taş köprü blok yerine model olarak çizilir (çarpışma görünmez gövdeyle). Hâlâ blokla yapılan yapılar: antik kent, liman, yeraltı şehri, traverten.
+> v0.12: Tüm yapılar model; blok olarak çizilen yapı kalmadı (yeraltı odalarının iç duvarları düz taş yüzeydir). Dürbün sistemi (1x–8x), pürüzsüz su düzlemi, dolu gelen silahlar, duvardan geçmeyen mermiler.
+
+> v0.11: Kale, han, Boğaz asma köprüsü ve taş köprü blok yerine model olarak çizilir (çarpışma görünmez gövdeyle). 
 
 > v0.10: Evler (ve sanayi binası) blok yerine gerçek bina modeli olarak çizilir; çarpışma görünmez gövdeyle yapılır. Her silahın ayrı modeli, yerdeki eşyaların gerçek modelleri ve yeni araç modelleri eklendi. 
 

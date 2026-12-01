@@ -50,23 +50,6 @@
     CAM: 12, TAHTA: 13, MERMER: 14, TUF: 15, CAY: 16, ZEYTIN: 17, BETON: 18, ASFALT: 19, KURU: 20, SANDIK: 21,
     KOYUAHSAP: 22, BOZKIR: 23, MARDIN: 24, CINI: 25, BADANA: 26, ANAKAYA: 27, KERPIC: 28, KURSUN: 29, GOVDE: 30, KAYA: 31
   };
-  // Kırma süresi (saniye) – yumuşak bloklar hızlı, taş türleri yavaş kırılır
-  BB.KIRMA = (b) => {
-    const B = BB.B;
-    if (b === B.YAPRAK || b === B.CAY || b === B.ZEYTIN || b === B.CAM) return 0.15;
-    if (b === B.CIMEN || b === B.TOPRAK || b === B.KUM || b === B.KAR || b === B.BOZKIR || b === B.KURU) return 0.3;
-    if (b === B.KUTUK || b === B.TAHTA || b === B.KOYUAHSAP || b === B.SANDIK || b === B.KERPIC) return 0.5;
-    if (b === B.BETON || b === B.KESME || b === B.MARDIN || b === B.MERMER) return 1.0;
-    return 0.7;
-  };
-  // Kırılınca envantere düşen blok
-  BB.DUSEN = (b) => {
-    const B = BB.B;
-    if (b === B.CIMEN || b === B.BOZKIR) return B.TOPRAK;
-    if (b === B.CAY || b === B.ZEYTIN) return B.YAPRAK;
-    if (b === B.CAM) return 0;
-    return b;
-  };
 
   BB.atlasOlustur = function () {
     const c = document.createElement('canvas');

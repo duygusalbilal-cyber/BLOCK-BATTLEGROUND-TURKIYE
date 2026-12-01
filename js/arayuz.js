@@ -510,8 +510,14 @@
       '<span>💣' + p.bomba + '</span><span>✚' + p.ilkyardim + '</span><span>🩹' + p.sargi + '</span>' + (p.benzin ? '<span>⛽' + p.benzin + '</span>' : '');
     const ted = $('#tedavi');
     if (p.tedavi) { ted.style.display = 'block'; ted.firstChild.style.width = (100 - p.tedavi.kalan / p.tedavi.toplam * 100) + '%'; } else ted.style.display = 'none';
-    $('#durbun').classList.toggle('gor', !!(p.nisan && W && W.zum >= 4));
-    $('#nisangah').style.display = p.nisan && W && W.zum >= 4 ? 'none' : '';
+    // PUBG tarzı nişan: dürbün görünümü (2x–8x), kırmızı nokta / holografik retikül
+    const Wo = w ? BB.silahOz(w) : null, dur = $('#durbun'), nk = $('#nokta');
+    const dTip = p.nisan && Wo && Wo.durbun ? Wo.durbun : 0;
+    dur.classList.toggle('gor', !!dTip);
+    if (dTip && dur.dataset.x !== String(dTip)) { dur.dataset.x = dTip; dur.querySelector('.etiket').textContent = dTip + 'x'; }
+    const nTip = p.nisan && Wo && !dTip ? (Wo.nokta || 'demir') : '';
+    if (nk.dataset.t !== nTip) { nk.dataset.t = nTip; nk.className = nTip ? 'gor ' + nTip : ''; }
+    $('#nisangah').style.display = p.nisan && Wo ? 'none' : '';
     $('#parasut-ipucu').style.display = p.parasut ? 'block' : 'none';
     $('#dusmus-ipucu').style.display = p.dusmus ? 'block' : 'none';
     if (dokunmatik) {

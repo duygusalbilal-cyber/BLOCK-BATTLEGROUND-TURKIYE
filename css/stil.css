@@ -90,11 +90,24 @@ h1 span{display:block;color:var(--kirmizi);font-size:.62em;letter-spacing:.35em;
 #isabet.kafa{border-color:#ff3b3b}
 #kazma{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;display:none;background:conic-gradient(var(--altin) var(--y),transparent 0);mask:radial-gradient(circle,transparent 17px,#000 18px);-webkit-mask:radial-gradient(circle,transparent 17px,#000 18px)}
 #hasar-yon{position:absolute;left:50%;top:50%;width:220px;height:220px;transform:translate(-50%,-50%);border-radius:50%;border-top:8px solid rgba(255,30,30,.8);opacity:0;transition:opacity .4s}
-#durbun{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at center,transparent 0,transparent 30vmin,#000 30.5vmin)}
-#durbun.gor{opacity:1}
-#durbun::before,#durbun::after{content:"";position:absolute;background:#000}
-#durbun::before{left:50%;top:20%;bottom:20%;width:1px}
-#durbun::after{top:50%;left:20%;right:20%;height:1px}
+#durbun{position:absolute;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at center,transparent 0,transparent 33vmin,rgba(0,0,0,.55) 33.3vmin,#050505 34.5vmin)}
+#durbun.gor{display:block}
+#durbun .lens{position:absolute;left:50%;top:50%;width:67vmin;height:67vmin;margin:-33.5vmin 0 0 -33.5vmin;border-radius:50%;box-shadow:inset 0 0 6vmin rgba(0,0,0,.65),inset 0 0 0 .5vmin rgba(20,20,20,.9);background:radial-gradient(circle at 35% 30%,rgba(140,190,255,.08),transparent 45%)}
+#durbun .ret{position:absolute;background:rgba(0,0,0,.85)}
+#durbun .ret.y{left:50%;top:17vh;bottom:17vh;width:1.5px;margin-left:-.75px;background:linear-gradient(#000 0 calc(50% - 7vmin),transparent calc(50% - 7vmin) calc(50% + 2vmin),#000 calc(50% + 2vmin))}
+#durbun .ret.d{top:50%;left:calc(50% - 33vmin);right:calc(50% - 33vmin);height:1.5px;margin-top:-.75px;background:linear-gradient(90deg,#000 0 calc(50% - 7vmin),transparent calc(50% - 7vmin) calc(50% + 7vmin),#000 calc(50% + 7vmin))}
+#durbun .merkez{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 4px #ff2a2a}
+#durbun .sevron{display:none;position:absolute;left:50%;top:50%;width:0;height:0;margin:-1px 0 0 -9px;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:12px solid #ff2a2a}
+#durbun[data-x="2"] .sevron,#durbun[data-x="3"] .sevron{display:block}
+#durbun[data-x="2"] .merkez,#durbun[data-x="3"] .merkez{display:none}
+#durbun[data-x="2"] .ret,#durbun[data-x="3"] .ret{opacity:.35}
+#durbun .etiket{position:absolute;left:50%;top:calc(50% + 35vmin);transform:translateX(-50%);color:#ddd;font-size:.85rem}
+#nokta{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+#nokta i{display:none}
+#nokta.gor i{display:block;position:absolute}
+#nokta.kirmizi i{width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 6px 1px #ff2a2a}
+#nokta.holo i{width:34px;height:34px;margin:-17px;border-radius:50%;border:2px solid rgba(255,60,60,.9);box-shadow:0 0 6px rgba(255,60,60,.6);background:radial-gradient(circle,#ff3c3c 0 2.5px,transparent 3px)}
+#nokta.demir i{width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #000}
 #istem{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;display:none;border:1px solid var(--altin)}
 #parasut-ipucu,#dusmus-ipucu{position:absolute;left:50%;top:30%;transform:translateX(-50%);background:rgba(0,0,0,.5);padding:8px 14px;border-radius:8px;display:none}
 #dusmus-ipucu{color:#ff8080}

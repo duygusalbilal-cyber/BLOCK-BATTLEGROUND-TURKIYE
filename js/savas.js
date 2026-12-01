@@ -22,8 +22,13 @@
   };
   // Silah eklentileri: yuva başına bir eklenti
   BB.EKLENTILER = {
-    kirmizi: { ad: 'Kırmızı Nokta', yuva: 'nisan', uyum: ['tufek', 'smg'] },
-    durbun4: { ad: '4x Dürbün', yuva: 'nisan', uyum: ['tufek'] },
+    kirmizi: { ad: 'Kırmızı Nokta', yuva: 'nisan', uyum: ['tufek', 'smg', 'pompali'] },
+    holo: { ad: 'Holografik Nişangâh', yuva: 'nisan', uyum: ['tufek', 'smg', 'pompali'] },
+    durbun2: { ad: '2x Dürbün', yuva: 'nisan', uyum: ['tufek', 'smg', 'keskin'] },
+    durbun3: { ad: '3x Dürbün', yuva: 'nisan', uyum: ['tufek', 'smg', 'keskin'] },
+    durbun4: { ad: '4x Dürbün', yuva: 'nisan', uyum: ['tufek', 'keskin'] },
+    durbun6: { ad: '6x Dürbün', yuva: 'nisan', uyum: ['tufek', 'keskin'] },
+    durbun8: { ad: '8x Dürbün', yuva: 'nisan', uyum: ['keskin'] },
     susturucu: { ad: 'Susturucu', yuva: 'namlu', uyum: ['tufek', 'smg', 'keskin'] },
     sarjor: { ad: 'Uzatılmış Şarjör', yuva: 'sarjor', uyum: ['tufek', 'smg', 'keskin'] },
     dipcik: { ad: 'Taktik Dipçik', yuva: 'dipcik', uyum: ['tufek', 'smg'] }
@@ -31,10 +36,12 @@
   // Eklentilerle birlikte silahın güncel özellikleri
   BB.silahOz = function (w) {
     const W = BB.SILAHLAR[w.k];
-    if (!w.ek) return W;
-    const o = Object.assign({}, W), e = w.ek;
-    if (e.nisan === 'kirmizi') { o.zum = Math.max(o.zum, 1.8); o.sapma *= 0.8; }
-    if (e.nisan === 'durbun4') { o.zum = 4; o.sapma *= 0.7; }
+    const o = Object.assign({}, W), e = w.ek || {};
+    // dürbün türü: keskin nişancı tüfekleri dahili 4x/6x dürbünle gelir
+    o.durbun = W.sinif === 'keskin' ? (W.zum >= 6 ? 6 : 4) : 0; o.nokta = null;
+    if (e.nisan === 'kirmizi' || e.nisan === 'holo') { o.zum = Math.max(o.zum, 1.6); o.sapma *= 0.8; o.nokta = e.nisan; o.durbun = 0; }
+    else if (e.nisan && e.nisan.startsWith('durbun')) { o.durbun = +e.nisan.slice(6); o.zum = o.durbun; o.sapma *= 0.75; }
+    if (o.durbun) o.zum = o.durbun;
     if (e.namlu) { o.sessiz = true; o.geri *= 0.9; }
     if (e.sarjor) { o.sarjor = Math.round(o.sarjor * 1.5); o.dolum *= 0.9; }
     if (e.dipcik) o.geri *= 0.65;
@@ -137,13 +144,12 @@
       case 'bomba': return 'El Bombası' + (e.n > 1 ? ' ×' + e.n : '');
       case 'yelek': return 'Yelek (Sv. ' + e.n + ')';
       case 'kask': return 'Kask (Sv. ' + e.n + ')';
-      case 'blok': return BB.BLOK[e.id][0] + ' ×' + e.n;
       case 'eklenti': return BB.EKLENTILER[e.k].ad;
       case 'benzin': return 'Benzin Bidonu';
     }
     return 'Eşya';
   };
-  BB.ESYA_RENK = { silah: '#222222', mermi: '#d4a017', ilkyardim: '#e8e8e8', sargi: '#f0e6d2', bomba: '#3b5323', yelek: '#556b2f', kask: '#6b6b47', blok: '#a0794f', eklenti: '#4a4a6a', benzin: '#c8102e' };
+  BB.ESYA_RENK = { silah: '#222222', mermi: '#d4a017', ilkyardim: '#e8e8e8', sargi: '#f0e6d2', bomba: '#3b5323', yelek: '#556b2f', kask: '#6b6b47', eklenti: '#4a4a6a', benzin: '#c8102e' };
 
   BB.ganimetUret = function (r, nadir) {
     const sec = a => a[Math.floor(r() * a.length)];

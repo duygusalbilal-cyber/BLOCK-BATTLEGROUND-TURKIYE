@@ -1,6 +1,6 @@
 # BLOCK BATTLEGROUND: TÜRKİYE
 
-**PUBG Mobile tarzı Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.11). İnşa özelliği yoktur.
+**PUBG Mobile tarzı Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.12). İnşa özelliği yoktur.
 
 Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
 
@@ -39,6 +39,7 @@ Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki d�
 
 ## Özellikler (v0.9)
 
+- **v0.12 — Dürbünler, pürüzsüz kıyılar, son blok yapılar da model:** Kırmızı nokta, holografik, 2x, 3x, 4x, 6x ve 8x dürbünler; nişan alınca PUBG tarzı dürbün görünümü ve retiküller (keskin nişancı tüfekleri dahili dürbünlü). Yerden alınan silah çantadaki mermiyle dolu gelir ve elde silah yoksa hemen ele alınır. Mermiler artık duvarlardan geçmez. Deniz, göl ve nehirler tek parça su düzlemi: kıyılar testere dişi değil, araziyle doğal çizgide birleşiyor. Travertenler, antik kent (yivli sütunlar, krepis), liman (kazıklı iskele, konteynerler, vinç) ve yeraltı merdiven girişleri model oldu. Blok kırma kalıntıları koddan silindi.
 - **v0.11 — Kale, han ve köprüler model oldu:** Kalede araziyi izleyen mazgallı surlar, yuvarlak burçlar, açık ahşap kapı kanatları, kurşun kubbeli mescit ve sarnıç. Handa mermer taçkapılar, çini kuşak, mermer sütunlu revaklı avlu, dört kurşun kubbe, şadırvan ve kiremit çatılı pazar tezgâhları. Boğaz köprüsü asma köprü: pilonlar, kirişler, sarkan ana halatlar, askılar, şeritli asfalt tabliye ve eğimli rampalar. Nehirde taş kemer köprü.
 - **v0.10 — Gerçek ev, silah ve araç modelleri:** Evler artık blok değil model: sıvalı/tuğla/taş/ahşap duvarlar, çerçeveli camlı pencereler, denizlik ve söveler, Ege'de mavi kepenkler, kat silmeleri, saçaklar, köşe pilastrları, kapı ve giriş basamakları; içeride ahşap tavan, badanalı duvarlar, basamaklı merdiven, masa, dolap, sedir. 13 silahın her birinin kendi modeli var (AKM ahşap kundak ve eğik şarjör, AWM dürbün ve çatal ayak, S686 çift namlu, AUG bullpup…); yerdeki eşyalar gerçek nesneler (mermi kutusu, ilk yardım çantası, kask, yelek, bidon). Araçlar jantlı tekerlekli, eğik camlı yeni modeller (sedan, arazi aracı, brandalı kamyon, yuvarlak gövdeli helikopter, motosiklet, sürat teknesi).
 - **v0.9 — PUBG Mobile görünümü:** İnşa (blok kırma/koyma, üretim, Serbest İnşa) tamamen kaldırıldı. Yollar araziyi izleyen asfalt şeritler, peribacaları pürüzsüz kaya modelleri, helikopter pisti zemine serili beton; 64 px yumuşak dokular, renk geçişli gökyüzü, yuvarlak hatlı asker modeli (kask, yelek, sırt çantası, iki parçalı kollar) ve namlulu/dürbünlü birinci şahıs silah modeli. Yerine **Eğitim Alanı** modu geldi: tüm silahlar ve eklentiler yerde, sınırsız mermi.

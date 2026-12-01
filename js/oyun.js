@@ -130,14 +130,23 @@
     x = BB.clamp(x, 0.5, S - 0.5); z = BB.clamp(z, 0.5, S - 0.5);
     O.esyalar.push({ x, y: O.zeminAlti(x, y + 0.5, z), z, e, t: Math.random() * 6 });
   };
+  // Yerden alınan silah dolu gelir (PUBG Mobile gibi): yerdeki şarjör + çantadaki mermiden doldurulur
+  function yukle(p, e) {
+    const W = BB.SILAHLAR[e.k];
+    let n = e.icinde !== undefined ? e.icinde : Math.ceil(W.sarjor * 0.6);
+    const eksik = W.sarjor - n, al = Math.min(eksik, p.mermi[W.mermi] || 0);
+    p.mermi[W.mermi] -= al; return n + al;
+  }
   function esyaAl(p, e, degistir) {
     switch (e.tur) {
       case 'silah': {
         const bos = p.silahlar[0] ? (p.silahlar[1] ? -1 : 1) : 0;
-        if (bos >= 0) { p.silahlar[bos] = { k: e.k, icinde: 0 }; if (!p.silah()) p.aktif = bos; return true; }
+        if (bos >= 0) { const eldeVar = !!p.silahlar[p.aktif]; p.silahlar[bos] = { k: e.k, icinde: yukle(p, e) }; if (!eldeVar) { p.aktif = bos; p.mod = 'silah'; } return true; }
         if (!degistir) return false;
         const eski = p.silahlar[p.aktif];
-        p.silahlar[p.aktif] = { k: e.k, icinde: 0 };
+        if (eski.icinde) p.mermi[BB.SILAHLAR[eski.k].mermi] += eski.icinde;
+        p.silahlar[p.aktif] = { k: e.k, icinde: yukle(p, e) };
+        eski.icinde = 0;
         if (eski.ek) Object.values(eski.ek).forEach(k => O.esyaBirak(p.x + 0.4, p.y, p.z + 0.4, { tur: 'eklenti', k }));
         O.esyaBirak(p.x, p.y, p.z, { tur: 'silah', k: eski.k });
         if (eski.icinde) p.mermi[BB.SILAHLAR[eski.k].mermi] += eski.icinde;
@@ -257,7 +266,7 @@
   function tekAtis(s, W, dx, dy, dz, izsiz) {
     const D = O.dunya;
     const [ex, ey, ez] = s.goz();
-    const hb = D.isin(ex, ey, ez, dx, dy, dz, W.menzil, b => { const t = BB.BLOK[b][4]; return t === 1 || t === 3; });
+    const hb = D.isin(ex, ey, ez, dx, dy, dz, W.menzil, b => { const t = BB.BLOK[b][4]; return t === 1 || t === 3 || t === 5; });
     let enD = hb ? hb.d : W.menzil, hedef = null, kafa = false;
     for (const o of O.herkes) {
       if (o === s || !o.canli || o.takim === s.takim || o.ucakta) continue;
@@ -401,7 +410,7 @@
   function otoAtes(p, W) {
     if (!BB.ayar.otoAtes || !W || !BB.Arayuz.dokunmatik || !p.silah() || p.silah().icinde <= 0) return false;
     const [ex, ey, ez] = [p.x, p.kamY, p.z], d = p.yon(), menzil = W.menzil * (W.sinif === 'keskin' ? 0.8 : 0.5);
-    const hb = O.dunya.isin(ex, ey, ez, d[0], d[1], d[2], menzil, b => BB.BLOK[b][4] === 1 || BB.BLOK[b][4] === 3);
+    const hb = O.dunya.isin(ex, ey, ez, d[0], d[1], d[2], menzil, b => BB.BLOK[b][4] === 1 || BB.BLOK[b][4] === 3 || BB.BLOK[b][4] === 5);
     const sinir = hb ? hb.d : menzil;
     for (const o of O.herkes) {
       if (!o.canli || o.takim === p.takim) continue;
@@ -486,7 +495,7 @@
     const [ax, ay, az] = a.goz(), [bx, by, bz] = o.goz();
     const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz);
     if (d < 0.01) return true;
-    const h = O.dunya.isin(ax, ay, az, dx / d, dy / d, dz / d, d, b => BB.BLOK[b][4] === 1);
+    const h = O.dunya.isin(ax, ay, az, dx / d, dy / d, dz / d, d, b => BB.BLOK[b][4] === 1 || BB.BLOK[b][4] === 5);
     return !h || h.d >= d - 0.5;
   }
   function botDusun(b) {
@@ -1187,9 +1196,17 @@
     if (P.ust === 'surgu') { parca(base, 0.045, 0.02, 0.02, 0, 0.05, 0.015, 0.015, metal); sekil('kure', base, 0.075, 0.02, 0.02, 0, 0.025, 0.025, 0.025, metal); }
     if (P.ayak) for (const x of [-0.03, 0.03]) sekil('silindir', base, x, -0.13, onUc + P.nam + 0.05, 0.35, 0.015, 0.22, 0.015, siyah);
     // nişangâh
-    const zum = ek2.nisan === 'durbun4' || W.zum >= 4 || P.ust === 'durbun';
-    if (zum) { sekil('silindir', base, 0, 0.1, -0.14, Math.PI / 2, 0.045, 0.3, 0.045, siyah); sekil('silindir', base, 0, 0.1, -0.3, Math.PI / 2, 0.065, 0.06, 0.065, siyah); sekil('silindir', base, 0, 0.1, 0.02, Math.PI / 2, 0.055, 0.05, 0.055, siyah); for (const z of [-0.2, -0.07]) parca(base, 0, 0.07, z, 0, 0.025, 0.04, 0.02, siyah); }
-    else if (ek2.nisan) { parca(base, 0, 0.085, -0.13, 0, 0.045, 0.05, 0.08, gri); parca(base, 0, 0.1, -0.16, 0, 0.04, 0.03, 0.005, renk('#ff3030', 0.7)); }
+    const dt2 = ek2.nisan && ek2.nisan.startsWith('durbun') ? +ek2.nisan.slice(6) : (W.zum >= 4 || P.ust === 'durbun' ? (W.zum >= 6 ? 6 : 4) : 0);
+    if (dt2 >= 2) {
+      const uz = 0.16 + dt2 * 0.025, cap = 0.04 + dt2 * 0.004;
+      sekil('silindir', base, 0, 0.1, -0.14, Math.PI / 2, cap, uz, cap, siyah);
+      sekil('silindir', base, 0, 0.1, -0.14 - uz / 2, Math.PI / 2, cap * 1.45, 0.06, cap * 1.45, siyah);
+      sekil('silindir', base, 0, 0.1, -0.14 + uz / 2, Math.PI / 2, cap * 1.25, 0.05, cap * 1.25, siyah);
+      sekil('silindir', base, 0, 0.1 + cap, -0.14, 0, 0.022, 0.03, 0.022, gri);
+      for (const z of [-0.2, -0.07]) parca(base, 0, 0.07, z, 0, 0.025, 0.04, 0.02, siyah);
+    }
+    else if (ek2.nisan === 'holo') { parca(base, 0, 0.075, -0.1, 0, 0.05, 0.03, 0.1, gri); parca(base, 0, 0.115, -0.13, 0, 0.055, 0.06, 0.012, gri); parca(base, 0, 0.115, -0.13, 0, 0.04, 0.045, 0.004, renk('#7fd0ff', 0.5)); }
+    else if (ek2.nisan) { parca(base, 0, 0.085, -0.13, 0, 0.045, 0.05, 0.08, gri); sekil('silindir', base, 0, 0.12, -0.13, Math.PI / 2, 0.05, 0.07, 0.05, gri); parca(base, 0, 0.12, -0.165, 0, 0.035, 0.035, 0.004, renk('#ff3030', 0.7)); }
     else if (P.ust !== 'yok') { parca(base, 0, 0.075, 0.0, 0, 0.025, 0.035, 0.02, siyah); parca(base, 0, 0.06, onUc + 0.06, 0, 0.012, 0.05, 0.012, siyah); }
     return { onUc, elZ: elZ - elU * 0.45 };
   };
@@ -1383,7 +1400,7 @@
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
 
     // Birinci şahıs silah / blok
-    if (p.canli && !p.dusmus && !p.arac && !p.ucakta && !(p.nisan && W && W.zum >= 4)) {
+    if (p.canli && !p.dusmus && !p.arac && !p.ucakta && !(p.nisan && W && W.durbun)) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       M.perspektif(proj, (as < 1 ? 100 : 70) * Math.PI / 180, as, 0.01, 10);
       BB.R.varlikBasla(proj, [0, 0, 0], false);
