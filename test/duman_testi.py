@@ -98,8 +98,8 @@ with sync_playwright() as p:
     # 2 dakikalık hızlandırılmış BR simülasyonu (çökme kontrolü)
     sayfa.evaluate('BB.O.baslat(6, "br", 2)')
     sayfa.wait_for_function('BB.O.durum === "oyun"', timeout=60000)
-    sim = sayfa.evaluate('''() => { const O = BB.O; O.oyuncu.hp = 1e9; for (let i = 0; i < 60 * 240 && !O.bitti; i++) O.guncelle(1 / 60);
-      return { sure: Math.round(O.zaman), canli: O.herkes.filter(o => o.canli).length, faz: O.bolge.faz, bitti: O.bitti, ikmal: !!O.ikmal }; }''')
+    sim = sayfa.evaluate('''() => { const O = BB.O; O.oyuncu.hp = 1e9; for (let i = 0; i < 60 * 240 && !O.bitti; i++) { O.guncelle(1 / 60); if (i % 30 === 0) O.botSurucuSayisi = Math.max(O.botSurucuSayisi || 0, O.botlar.filter(b => b.arac).length); }
+      return { sure: Math.round(O.zaman), canli: O.herkes.filter(o => o.canli).length, faz: O.bolge.faz, bitti: O.bitti, ikmal: !!O.ikmal, botSurucu: O.botSurucuSayisi || 0 }; }''')
     print('Ankara 240 sn simülasyon:', sim)
     sayfa.wait_for_timeout(2000)
     sayfa.screenshot(path=os.path.join(CIKTI, '6_ankara.png'))

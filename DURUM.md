@@ -1,4 +1,4 @@
-# Geliştirme Durumu — v0.4
+# Geliştirme Durumu — v0.5
 
 Proje belgesinin 15. maddesi gereği: **hiçbir özellik çalışıyormuş gibi gösterilmez.** Aşağıdaki tablo bu sürümde gerçekte neyin olduğunu gösterir.
 
@@ -9,6 +9,7 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 |---|---|---|
 | Gerçek zamanlı 3B motor | ✅ | Bağımlılıksız WebGL 1; telefonda ve bilgisayarda tarayıcıda çalışır |
 | Blok dünyası | ✅ | 160×160×64 blok harita, 16×16 parçalara bölünmüş ağ |
+| PUBG tarzı arazi | ✅ | Doğal zemin eğimli ve pürüzsüz çizilir, karakterler/araçlar yamaçları basamaksız izler; arazi üretimi yumuşatıldı; ağaçlar düşük poligonlu modeller (çam, yapraklı, zeytin), kesilebilir. Binalar blok yapıdadır |
 | Dokular | ⚠️ | 29 blok türü için prosedürel 16 px dokular; yüksek çözünürlüklü doku yok |
 | Işıklandırma / gölge | ⚠️ | Köşe gölgelendirmesi (ambient occlusion) ve yüz bazlı ışık var; gerçek zamanlı gölge haritası yok |
 | Su, ateş, duman, sis, patlama | ⚠️ | Saydam su, parçacıklı patlama/duman, mesafe sisi; yansıma ve dalga yok |
@@ -64,10 +65,10 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 ## 9–10. Savaş ve inşa
 | Özellik | Durum | Not |
 |---|---|---|
-| 10 silah, geri tepme, sapma, şarjör, dürbün | ✅ | Keskin nişancı tüfeklerinde dürbün görünümü |
+| 13 silah, geri tepme, sapma, şarjör, dürbün | ✅ | Yerli MPT-76 ve KNT-76, saçmalı S686 dahil |
 | Kafa vuruşu, mesafe düşüşü, zırh | ✅ | |
 | Silah kaplaması / eklenti | ✅ | 9 kaplama; 5 eklenti (kırmızı nokta, 4x dürbün, susturucu, uzatılmış şarjör, dipçik) gerçekten silah özelliklerini değiştirir |
-| Araçlar | ✅ | Otomobil (sarı taksi dahil), motosiklet, arazi aracı, kamyon, tekne ve helikopter (her haritada pist). Ezme hasarı, araç patlaması, yakıt ve benzin bidonu, motor sesi, üçüncü şahıs kamera. Botlar araç kullanmıyor; yolcu koltuğu yok |
+| Araçlar | ✅ | Otomobil (sarı taksi dahil), motosiklet, arazi aracı, kamyon, tekne ve helikopter (her haritada pist). Ezme hasarı, araç patlaması, yakıt ve benzin bidonu, motor sesi, üçüncü şahıs kamera. Botlar araçlara binip güvenli bölgeye sürer; oyuncu araca binince takım arkadaşları yolcu olur ve araçtan ateş eder |
 | Blok kırma/koyma, kaynak, üretim, sandık | ✅ | 6 üretim tarifi |
 | Yapı hasarı | ✅ | El bombası blokları yıkar, mermi camı kırar |
 
@@ -91,7 +92,7 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 
 ## Yol haritası (önerilen sıra)
 1. **Varlık kalitesi:** Kayıtlı profesyonel Türkçe ses dosyaları (`assets/ses/erkek|kadin/<anahtar>.ogg` olarak bağlanacak şekilde `ses.js` genişletilecek), özgün müzik, yüksek çözünürlüklü doku paketi.
-2. **Araçlar:** Yolcu koltuğu, botların araç kullanması.
+2. **Araçlar:** Botların helikopter ve tekne kullanması.
 3. **Büyük haritalar:** Web Worker ile parça üretimi, parça akışı (streaming), LOD; 512×512 ve üzeri haritalar.
 4. **Çevrimiçi:** Yetkili (authoritative) oyun sunucusu (ör. Node.js + WebSocket), eşleştirme, hesap ve veritabanı, sunucu taraflı vuruş doğrulama.
 5. **Gerçek ödeme:** Mağaza ve Battle Pass hazır; gerçek para için önce sunucu, hesap ve ödeme şirketi entegrasyonu gerekir.

@@ -1,6 +1,6 @@
 # BLOCK BATTLEGROUND: TÜRKİYE
 
-**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.4).
+**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.5).
 
 Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
 
@@ -38,15 +38,16 @@ python3 -m http.server 8000
 
 Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki düğmeler.
 
-## Özellikler (v0.4)
+## Özellikler (v0.5)
 
+- **PUBG tarzı arazi:** Zemin basamaklı değil, eğimli ve pürüzsüz; yürüyüş ve sürüş yamaçları akıcı izler. Ağaçlar düşük poligonlu çam, yapraklı ve zeytin modelleridir.
 - **127 ilçe haritası:** Akçakoca, Mengen, Mudurnu, Ayvalık, Bodrum, Kaş, Çaykara (Uzungöl), Derinkuyu, Safranbolu, Amasra gibi öne çıkan ilçeler ayrı haritalar olarak oynanır. Harita ekranında il veya ilçe adıyla arama yapılabilir.
 - **Mobil:** Düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, Android'de tam ekran, iPhone'da “Ana Ekrana Ekle” ile tam ekran.
 - **81 il, 7 bölge:** Her bölgenin kendi arazi profili, mimari stili (Karadeniz ahşap evleri, İç Anadolu kerpiç, Ege/Akdeniz badanalı evler, Güneydoğu Mardin taşı, Doğu kesme taş…), hava durumu ve oyun senaryosu var. 81 haritanın hepsi birbirinden farklıdır (otomatik testle doğrulanır).
 - **Şehre özgü alanlar:** Boğaz ve köprü (İstanbul, Çanakkale), peribacaları ve yeraltı şehri (Nevşehir, Niğde), travertenler (Denizli), çay terasları (Rize), Van Gölü, kaleler, antik kentler, han ve çarşı, liman, sanayi bölgesi, maden ocağı. Her haritada bir **gizli oda** bulunur.
-- **Battle Royale:** Paraşütle iniş, ganimet, 6 aşamada daralan güvenli bölge, ikmal paketi, 10 silah (AKM, M416, SCAR-L, AUG, AWM, Kar98K, M24, UZI, Vector, UMP45), yelek, kask, ilk yardım, el bombası. Solo, İkili ve Takım (4 kişi) modları.
+- **Battle Royale:** Paraşütle iniş, ganimet, 6 aşamada daralan güvenli bölge, ikmal paketi, 13 silah (yerli MPT-76 ve KNT-76, S686 pompalı, AKM, M416, SCAR-L, AUG, AWM, Kar98K, M24, UZI, Vector, UMP45), yelek, kask, ilk yardım, el bombası. Solo, İkili ve Takım (4 kişi) modları.
 - **Yapay zekâ:** 23 bot rakip/takım arkadaşı; görüş hattı kontrolü, bölgeye göre hareket, yere düşen arkadaşı canlandırma, hızlı mesaj komutlarına uyma.
-- **Araçlar:** Otomobil, motosiklet, arazi aracı, kamyon, tekne ve helikopter; yakıt ve benzin bidonu. Her haritada bir helikopter pisti var.
+- **Araçlar:** Otomobil, motosiklet, arazi aracı, kamyon, tekne ve helikopter; yakıt ve benzin bidonu. Botlar araç kullanır; takım arkadaşları yolcu olarak biner. Her haritada bir helikopter pisti var.
 - **İlerleme (çevrimdışı):** Jeton, mağaza, Kervan Sandığı, 30 seviyeli Battle Pass, günlük/haftalık görevler, dereceli lig (Bronz → Fatih), kişisel rekorlar. Gerçek parayla satın alma yoktur.
 - **Silah eklentileri ve kaplamaları:** Kırmızı nokta, 4x dürbün, susturucu, uzatılmış şarjör, dipçik; Nazar, Lale, Çini, Altın Varak gibi kaplamalar.
 - **Özgün müzik:** Hicaz makamından esinlenen, darbuka ritimli müzik; ayarlardan açılıp kısılabilir.
@@ -93,5 +94,7 @@ MIT — ayrıntılar için `LICENSE`. Silah adları yalnızca tanımlayıcı ola
 | Lobi | Nevşehir — peribacaları |
 |---|---|
 | ![Lobi](ekran-goruntuleri/lobi.png) | ![Nevşehir](ekran-goruntuleri/nevsehir.png) |
+| **Bolu — Mengen ormanı** | |
+| ![Bolu](ekran-goruntuleri/bolu-orman.png) | |
 | **Ankara** | **Telefon (Trabzon)** |
 | ![Ankara](ekran-goruntuleri/ankara.png) | ![Mobil](ekran-goruntuleri/mobil.png) |

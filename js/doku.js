@@ -5,7 +5,7 @@
   const ADLAR = ['cimen_ust', 'cimen_yan', 'toprak', 'tas', 'kum', 'kar', 'kar_yan', 'kutuk_yan', 'kutuk_ust', 'yaprak',
     'su', 'tugla', 'kesme', 'kiremit', 'cam', 'tahta', 'mermer', 'tuf', 'cay', 'zeytin', 'beton', 'asfalt', 'kuru',
     'sandik_yan', 'sandik_ust', 'koyu_ahsap', 'kuruot_ust', 'kuruot_yan', 'mardin', 'cini', 'badana', 'anakaya',
-    'kerpic', 'kursun'];
+    'kerpic', 'kursun', 'yaprak_duz', 'zeytin_duz', 'govde', 'cam_yaprak'];
   BB.TILE = {};
   ADLAR.forEach((t, i) => { BB.TILE[t] = i; });
 
@@ -41,12 +41,13 @@
     ['Badana', 'badana', 'badana', 'badana', 1, '#eeebe2'],
     ['Ana Kaya', 'anakaya', 'anakaya', 'anakaya', 1, '#37373a'],
     ['Kerpiç', 'kerpic', 'kerpic', 'kerpic', 1, '#b28e66'],
-    ['Kurşun Kubbe', 'kursun', 'kursun', 'kursun', 1, '#7d828c']
+    ['Kurşun Kubbe', 'kursun', 'kursun', 'kursun', 1, '#7d828c'],
+    ['Ağaç Gövdesi', 'govde', 'govde', 'govde', 5, '#2f5a26']
   ];
   BB.B = {
     HAVA: 0, CIMEN: 1, TOPRAK: 2, TAS: 3, KUM: 4, KAR: 5, KUTUK: 6, YAPRAK: 7, SU: 8, TUGLA: 9, KESME: 10, KIREMIT: 11,
     CAM: 12, TAHTA: 13, MERMER: 14, TUF: 15, CAY: 16, ZEYTIN: 17, BETON: 18, ASFALT: 19, KURU: 20, SANDIK: 21,
-    KOYUAHSAP: 22, BOZKIR: 23, MARDIN: 24, CINI: 25, BADANA: 26, ANAKAYA: 27, KERPIC: 28, KURSUN: 29
+    KOYUAHSAP: 22, BOZKIR: 23, MARDIN: 24, CINI: 25, BADANA: 26, ANAKAYA: 27, KERPIC: 28, KURSUN: 29, GOVDE: 30
   };
   // Kırma süresi (saniye) – yumuşak bloklar hızlı, taş türleri yavaş kırılır
   BB.KIRMA = (b) => {
@@ -76,7 +77,7 @@
     const cl = v => Math.max(0, Math.min(255, Math.round(v)));
     const nz = (b, v) => { const k = (r() * 2 - 1) * v; return [cl(b[0] + k), cl(b[1] + k), cl(b[2] + k), 255]; };
     const BOS = [0, 0, 0, 0];
-    const toprak = () => (r() < 0.06 ? nz([100, 75, 55], 8) : nz([134, 96, 67], 14));
+    const toprak = () => (r() < 0.06 ? nz([100, 80, 60], 6) : nz([122, 96, 72], 9));
     const tahta = (x, y) => {
       const sira = Math.floor(y / 4);
       if (y % 4 === 3) return nz([110, 85, 55], 6);
@@ -84,11 +85,11 @@
       return nz([172, 136, 86], 10);
     };
     const P = {
-      cimen_ust: () => (r() < 0.08 ? nz([120, 185, 70], 10) : nz([92, 155, 52], 14)),
-      cimen_yan: (x, y) => (y < 3 || (y === 3 && r() < 0.5) ? nz([92, 155, 52], 14) : toprak()),
+      cimen_ust: () => (r() < 0.1 ? nz([118, 146, 70], 8) : nz([98, 130, 58], 9)),
+      cimen_yan: (x, y) => (y < 3 || (y === 3 && r() < 0.5) ? nz([98, 130, 58], 9) : toprak()),
       toprak: () => toprak(),
-      tas: () => (r() < 0.1 ? nz([100, 100, 100], 8) : nz([128, 128, 128], 12)),
-      kum: () => nz([220, 206, 160], 9),
+      tas: () => (r() < 0.1 ? nz([108, 106, 100], 6) : nz([130, 127, 120], 8)),
+      kum: () => nz([206, 192, 150], 6),
       kar: () => nz([242, 246, 250], 5),
       kar_yan: (x, y) => (y < 4 || (y === 4 && r() < 0.5) ? nz([242, 246, 250], 5) : toprak()),
       kutuk_yan: (x) => { const s = x % 4 === 0 ? -25 : 0; return nz([105 + s, 80 + s, 50 + s], 10); },
@@ -132,7 +133,7 @@
       },
       sandik_ust: (x, y) => (x < 1 || x > 14 || y < 1 || y > 14 ? [70, 45, 25, 255] : tahta(x, y)),
       koyu_ahsap: (x) => (x % 4 === 3 ? nz([60, 40, 25], 5) : nz([98, 66, 40], 10)),
-      kuruot_ust: () => nz([172, 165, 92], 16),
+      kuruot_ust: () => nz([164, 152, 96], 9),
       kuruot_yan: (x, y) => (y < 3 || (y === 3 && r() < 0.5) ? nz([172, 165, 92], 16) : toprak()),
       mardin: (x, y) => {
         const off = (Math.floor(y / 8) % 2) * 8;
@@ -153,7 +154,11 @@
         if (r() < 0.06) return [205, 185, 120, 255];
         return nz([178, 142, 102], 8);
       },
-      kursun: (x) => (x % 4 === 0 ? [95, 100, 110, 255] : nz([125, 130, 140], 6))
+      kursun: (x) => (x % 4 === 0 ? [95, 100, 110, 255] : nz([125, 130, 140], 6)),
+      yaprak_duz: (x, y) => nz([60 + y, 96 + y, 44], 5),
+      cam_yaprak: (x, y) => nz([40 + y * 0.6, 74 + y, 46], 5),
+      zeytin_duz: (x, y) => nz([108 + y, 124 + y, 88], 5),
+      govde: (x) => nz(x % 5 === 0 ? [72, 56, 40] : [92, 72, 52], 4)
     };
     ADLAR.forEach((ad, ti) => {
       const f = P[ad];

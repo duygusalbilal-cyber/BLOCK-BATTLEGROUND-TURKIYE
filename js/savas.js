@@ -15,6 +15,9 @@
     UMP45: { ad: 'UMP45', sinif: 'smg', tur: 'Hafif Makineli', mermi: '.45', hasar: 21, rpm: 650, sarjor: 25, dolum: 2.0, geri: 0.6, sapma: 0.02, menzil: 100, zum: 1.4, renk: '#3a3a3a' },
     Kar98K: { ad: 'Kar98K', sinif: 'keskin', tur: 'Keskin Nişancı', mermi: '7.62', hasar: 80, rpm: 40, sarjor: 5, dolum: 3.5, geri: 4, sapma: 0.002, menzil: 400, zum: 4, renk: '#6b4a2a' },
     M24: { ad: 'M24', sinif: 'keskin', tur: 'Keskin Nişancı', mermi: '7.62', hasar: 75, rpm: 42, sarjor: 5, dolum: 3.2, geri: 3.6, sapma: 0.002, menzil: 400, zum: 4, renk: '#3d4a2f' },
+    'MPT-76': { ad: 'MPT-76', sinif: 'tufek', tur: 'Piyade Tüfeği (yerli)', mermi: '7.62', hasar: 31, rpm: 650, sarjor: 20, dolum: 2.5, geri: 1.3, sapma: 0.013, menzil: 260, zum: 1.6, renk: '#3b3f2f' },
+    'KNT-76': { ad: 'KNT-76', sinif: 'keskin', tur: 'Keskin Nişancı (yerli)', mermi: '7.62', hasar: 72, rpm: 120, sarjor: 10, dolum: 3.0, geri: 3, sapma: 0.003, menzil: 420, zum: 4, renk: '#4a4f3a' },
+    S686: { ad: 'S686', sinif: 'pompali', tur: 'Av Tüfeği', mermi: '12', hasar: 12, sacma: 9, rpm: 120, sarjor: 2, dolum: 2.8, geri: 3.2, sapma: 0.065, menzil: 40, zum: 1.2, renk: '#5b3a1e' },
     AWM: { ad: 'AWM', sinif: 'keskin', tur: 'Keskin Nişancı', mermi: '.300', hasar: 105, rpm: 35, sarjor: 5, dolum: 4.0, geri: 4.5, sapma: 0.001, menzil: 500, zum: 6, renk: '#55602f' }
   };
   // Silah eklentileri: yuva başına bir eklenti
@@ -37,11 +40,11 @@
     if (e.dipcik) o.geri *= 0.65;
     return o;
   };
-  BB.MERMI_AD = { '5.56': '5.56 mm', '7.62': '7.62 mm', '9mm': '9 mm', '.45': '.45 ACP', '.300': '.300 Magnum' };
+  BB.MERMI_AD = { '5.56': '5.56 mm', '7.62': '7.62 mm', '9mm': '9 mm', '.45': '.45 ACP', '.300': '.300 Magnum', '12': '12 Kalibre' };
   const NADIR = [
-    ['UZI', 'UMP45', 'Vector', 'M416', 'AKM'],
-    ['SCAR-L', 'AUG', 'M416', 'AKM', 'M24', 'Kar98K'],
-    ['AWM', 'M24', 'AUG']
+    ['UZI', 'UMP45', 'Vector', 'M416', 'AKM', 'S686'],
+    ['SCAR-L', 'AUG', 'M416', 'AKM', 'M24', 'Kar98K', 'MPT-76', 'S686'],
+    ['AWM', 'M24', 'AUG', 'KNT-76', 'MPT-76']
   ];
 
   BB.TARIFLER = [
@@ -61,7 +64,7 @@
       this.yaw = 0; this.pitch = 0; this.w = 0.3; this.h = 1.8;
       this.hp = 100; this.yelek = 0; this.kask = 0; this.canli = true; this.dusmus = false; this.kanama = 100;
       this.oldurme = 0; this.hasarVerilen = 0; this.yerde = false; this.suda = false; this.parasut = false;
-      this.silahlar = [null, null]; this.aktif = 0; this.mermi = { '5.56': 0, '7.62': 0, '9mm': 0, '.45': 0, '.300': 0 };
+      this.silahlar = [null, null]; this.aktif = 0; this.mermi = { '5.56': 0, '7.62': 0, '9mm': 0, '.45': 0, '.300': 0, '12': 0 };
       this.ilkyardim = 0; this.sargi = 0; this.bomba = 0; this.benzin = 0; this.bloklar = {};
       this.atesBekle = 0; this.dolum = 0; this.geriTepme = 0; this.yurume = 0; this.canlandirma = 0;
     }
@@ -76,7 +79,15 @@
     const x0 = Math.floor(b.x - b.w), x1 = Math.floor(b.x + b.w);
     const y0 = Math.floor(b.y), y1 = Math.floor(b.y + b.h - 1e-4);
     const z0 = Math.floor(b.z - b.w), z1 = Math.floor(b.z + b.w);
-    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (D.kati(x, y, z)) return true;
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      if (!D.kati(x, y, z)) continue;
+      // yumuşak zemin hücresi: yalnızca eğimli yüzeyin altına girilirse çarpışır
+      if (D.yumusakHucre && D.yumusakHucre(x, y, z)) {
+        const hs = D.yumusakYukseklik(BB.clamp(b.x, x + 0.001, x + 0.999), BB.clamp(b.z, z + 0.001, z + 0.999));
+        if (hs !== null && b.y + 0.55 >= hs) continue;
+      }
+      return true;
+    }
     return false;
   }
   BB.carpisma = carpisma;
@@ -111,6 +122,15 @@
     const adim = (yerdeydi || b.yerde || b.suda) && !b.dusmus;
     const hx = eksen(D, b, 0, b.vx * dt, adim);
     const hz = eksen(D, b, 2, b.vz * dt, adim);
+    // yamaçları takip et (PUBG tarzı akıcı yürüyüş)
+    if (!b.ucus && !b.suda && D.yumusakYukseklik) {
+      const hs = D.yumusakYukseklik(b.x, b.z);
+      if (hs !== null) {
+        const fark = hs - b.y;
+        if (fark > 0 && fark < 0.6) { b.y = hs; if (b.vy < 0) b.vy = 0; b.yerde = true; }
+        else if (fark <= 0 && fark > -0.45 && b.vy <= 0 && (yerdeydi || b.yerde)) { b.y = hs; b.vy = 0; b.yerde = true; }
+      }
+    }
     if (carpisma(D, b)) b.y += 0.5; // sıkışmaya karşı güvenlik
     return { inis: b.yerde && !yerdeydi ? once : 0, carpti: hx || hz };
   };
@@ -140,9 +160,9 @@
     if (t < 0.4) {
       const k = sec(NADIR[Math.min(nadir, 2)]);
       sonuc.push({ tur: 'silah', k });
-      sonuc.push({ tur: 'mermi', k: BB.SILAHLAR[k].mermi, n: BB.SILAHLAR[k].sinif === 'keskin' ? 15 : 60 });
+      sonuc.push({ tur: 'mermi', k: BB.SILAHLAR[k].mermi, n: BB.SILAHLAR[k].sinif === 'keskin' ? 15 : BB.SILAHLAR[k].sinif === 'pompali' ? 14 : 60 });
     } else if (t < 0.55) {
-      const k = sec(Object.keys(BB.MERMI_AD).slice(0, 4));
+      const k = sec(Object.keys(BB.MERMI_AD).filter(m => m !== '.300'));
       sonuc.push({ tur: 'mermi', k, n: 40 });
     } else if (t < 0.65) sonuc.push(nadir ? { tur: 'ilkyardim', n: 1 } : { tur: 'sargi', n: 3 });
     else if (t < 0.71) sonuc.push({ tur: 'bomba', n: 1 });
@@ -228,12 +248,12 @@
   // ---------------- ARAÇLAR ----------------
   // maks: m/sn, ivme: m/sn², donus: rad/sn, uz/gen: yarım uzunluk/genişlik
   BB.ARAC = {
-    otomobil: { ad: 'Otomobil', maks: 17, ivme: 9, donus: 1.9, uz: 1.15, gen: 0.75, hp: 300, renkler: ['#f4c20d', '#e9e9e9', '#b3202a', '#2d5d8a'] },
-    motosiklet: { ad: 'Motosiklet', maks: 21, ivme: 12, donus: 2.6, uz: 0.7, gen: 0.3, hp: 150, renkler: ['#222222', '#b3202a'] },
-    tekne: { ad: 'Tekne', maks: 13, ivme: 6, donus: 1.4, uz: 1.7, gen: 0.85, hp: 250, renkler: ['#f2f2f2'] },
-    arazi: { ad: 'Arazi Aracı', maks: 18, ivme: 10, donus: 2.0, uz: 1.15, gen: 0.8, hp: 380, renkler: ['#556b2f', '#3a3a3a', '#c2a36b'] },
-    kamyon: { ad: 'Kamyon', maks: 13, ivme: 6, donus: 1.3, uz: 1.9, gen: 0.95, hp: 550, renkler: ['#2f6b3a', '#b3202a', '#d8d8d8'] },
-    helikopter: { ad: 'Helikopter', maks: 22, ivme: 8, donus: 1.6, uz: 2.0, gen: 1.0, hp: 350, renkler: ['#3d4a2f'] }
+    otomobil: { koltuk: 3, ad: 'Otomobil', maks: 17, ivme: 9, donus: 1.9, uz: 1.15, gen: 0.75, hp: 300, renkler: ['#f4c20d', '#e9e9e9', '#b3202a', '#2d5d8a'] },
+    motosiklet: { koltuk: 1, ad: 'Motosiklet', maks: 21, ivme: 12, donus: 2.6, uz: 0.7, gen: 0.3, hp: 150, renkler: ['#222222', '#b3202a'] },
+    tekne: { koltuk: 3, ad: 'Tekne', maks: 13, ivme: 6, donus: 1.4, uz: 1.7, gen: 0.85, hp: 250, renkler: ['#f2f2f2'] },
+    arazi: { koltuk: 3, ad: 'Arazi Aracı', maks: 18, ivme: 10, donus: 2.0, uz: 1.15, gen: 0.8, hp: 380, renkler: ['#556b2f', '#3a3a3a', '#c2a36b'] },
+    kamyon: { koltuk: 5, ad: 'Kamyon', maks: 13, ivme: 6, donus: 1.3, uz: 1.9, gen: 0.95, hp: 550, renkler: ['#2f6b3a', '#b3202a', '#d8d8d8'] },
+    helikopter: { koltuk: 3, ad: 'Helikopter', maks: 22, ivme: 8, donus: 1.6, uz: 2.0, gen: 1.0, hp: 350, renkler: ['#3d4a2f'] }
   };
 
   // ---------------- BOT ADLARI VE KIYAFETLERİ ----------------
