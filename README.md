@@ -1,6 +1,6 @@
 # BLOCK BATTLEGROUND: TÜRKİYE
 
-**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.6).
+**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.7).
 
 Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
 
@@ -38,8 +38,9 @@ python3 -m http.server 8000
 
 Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki düğmeler.
 
-## Özellikler (v0.6)
+## Özellikler (v0.7)
 
+- **🌍 Gerçek coğrafya:** Akçakoca'yı seçersen gerçek Akçakoca kurulur: uydu verisinden arazi ve kıyı, OpenStreetMap'ten gerçek köyler (adlarıyla), yollar, ormanlar, dereler ve bina yoğunluğu. Veriler oyun açılırken cihazda indirilir; internet yoksa üretilmiş haritaya geçilir.
 - **PUBG tarzı maç akışı:** Uçaktan istediğin yerde atla; her haritanın kendi boyutu, süresi ve oyuncu sayısı var (ilçe ~10 dk/32 oyuncu, orta il ~15 dk/48 oyuncu, büyük il ~20 dk/60 oyuncu); 8 aşamalı güvenli bölge.
 - **PUBG tarzı arazi:** Zemin basamaklı değil, eğimli ve pürüzsüz; yürüyüş ve sürüş yamaçları akıcı izler. Ağaçlar düşük poligonlu çam, yapraklı ve zeytin modelleridir.
 - **127 ilçe haritası:** Akçakoca, Mengen, Mudurnu, Ayvalık, Bodrum, Kaş, Çaykara (Uzungöl), Derinkuyu, Safranbolu, Amasra gibi öne çıkan ilçeler ayrı haritalar olarak oynanır. Harita ekranında il veya ilçe adıyla arama yapılabilir.
@@ -68,6 +69,7 @@ js/veri/ilceler.js    Öne çıkan ilçeler (ayrı haritalar)
 js/doku.js            Prosedürel blok dokuları ve blok tanımları
 js/cizim.js           WebGL çizim katmanı
 js/dunya.js           Harita üretimi, blok ağı, ışın izleme
+js/gercek.js          Gerçek coğrafya: yükseklik + OpenStreetMap verisi
 js/savas.js           Silahlar, eşyalar, fizik, güvenli bölge, parçacıklar
 js/ilerleme.js        Jeton, mağaza, Battle Pass, görevler, dereceli lig
 js/oyun.js            Oyun döngüsü, oyuncu, yapay zekâ, sahne çizimi
@@ -76,6 +78,7 @@ js/performans.js      FPS, yenileme hızı, dinamik çözünürlük
 js/arayuz.js          Menüler, HUD, dokunmatik kontroller, etkinlikler
 js/ana.js             Açılış
 test/duman_testi.py   Otomatik tarayıcı testi
+test/gercek_testi.py  Gerçek coğrafya testi (sahte servis yanıtlarıyla)
 ```
 
 ## Test
@@ -85,6 +88,10 @@ pip install playwright && python3 -m playwright install chromium
 python3 test/duman_testi.py
 ```
 Test; 81 haritanın hatasız ve birbirinden farklı üretildiğini, üç maç türünün başladığını, inşanın çalıştığını ve 4 dakikalık bir Battle Royale simülasyonunun çökmeden ilerlediğini kontrol eder, `test/cikti/` klasörüne ekran görüntüleri kaydeder.
+
+## Veri kaynakları
+
+Gerçek coğrafya modu: harita verisi © [OpenStreetMap](https://www.openstreetmap.org/copyright) katkıda bulunanlar (ODbL); konum arama: Nominatim; yükseklik: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (AWS Open Data, Mapzen). Bu servislerin kullanım kurallarına uyulmalıdır (Nominatim için yoğun kullanımda kendi sunucunuzu kurun).
 
 ## Lisans
 

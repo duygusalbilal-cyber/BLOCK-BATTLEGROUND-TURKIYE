@@ -5,7 +5,7 @@
   const SES = BB.Ses;
 
   BB.ayar = Object.assign({
-    fps: 60, kalite: 'otomatik', ilce: '', dugme: 1, solAtes: false, otoAtes: false, jiro: false, jiroHassasiyet: 1, titresim: true, dinamik: true, hassasiyet: 1, dokunHassasiyet: 1, hacim: 0.8, sesliBildirim: true,
+    fps: 60, kalite: 'otomatik', ilce: '', gercek: true, dugme: 1, solAtes: false, otoAtes: false, jiro: false, jiroHassasiyet: 1, titresim: true, dinamik: true, hassasiyet: 1, dokunHassasiyet: 1, hacim: 0.8, sesliBildirim: true,
     sesTuru: 'erkek', muzik: 0.5, fov: 75, ad: 'Oyuncu', fpsGoster: true, kiyafet: 0, il: 34, mod: 'br', takim: 1
   }, BB.depo.al('ayar', {}));
   BB.ayarKaydet = () => BB.depo.koy('ayar', BB.ayar);
@@ -31,11 +31,19 @@
     O.durum = 'yukleniyor';
     const olcu = O.olcu = BB.haritaOlcu(kayit);
     BB.Arayuz.yukleniyor(kayit.tamAd + ' haritası oluşturuluyor…');
-    setTimeout(() => {
+    setTimeout(async () => {
+      let gercek = null;
+      O.gercekNot = null;
+      if (BB.ayar.gercek && BB.Gercek) {
+        try { gercek = await BB.Gercek.hazirla(kayit, olcu.S, m => BB.Arayuz.yukleniyor(kayit.tamAd + ': ' + m)); }
+        catch (e) { O.gercekNot = 'Gerçek coğrafya verisi alınamadı (' + (e.message || e) + '); üretilmiş harita kullanılıyor.'; }
+        if (gercek && !gercek.osmVar) O.gercekNot = 'Gerçek arazi yüklendi; köy/yol verisi alınamadı (' + gercek.osmHata + ').';
+      }
       const t0 = performance.now();
       if (!O.dunya) O.dunya = new BB.Dunya(olcu.S);
       const D = O.dunya;
-      D.uret(kayit.il, kayit.bolge, olcu.S);
+      D.uret(kayit.il, kayit.bolge, olcu.S, gercek);
+      O.gercek = !!D.gercek;
       const P = D.parcalar; let i = 0;
       // Parçaları küçük gruplar hâlinde oluştur: büyük haritada ekran donmaz, ilerleme gösterilir
       const adim = () => {

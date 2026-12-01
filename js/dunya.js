@@ -89,10 +89,11 @@
     ustGuncelle() { for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) this.ust[z * S + x] = this.zemin(x, z); }
 
     // ---------------- HARİTA ÜRETİMİ ----------------
-    uret(il, bolge, boyut) {
+    uret(il, bolge, boyut, gercek) {
       if (boyut && boyut !== this.S) this.boyutla(boyut);
       S = this.S;
       const af = (S * S) / (160 * 160); this.af = af;
+      this.gercek = gercek && gercek.S === S ? gercek : null;
       this.il = il; this.bolge = bolge;
       const f = {}; il[2].forEach(k => { f[k] = 1; }); this.f = f;
       const P = bolge.profil; this.P = P;
@@ -144,6 +145,8 @@
           let t = 0; for (let d = -2; d <= 2; d++) t += tmp[BB.clamp(z + d, 0, S - 1) * S + x]; hm[z * S + x] = t / 5;
         }
       }
+      // Gerçek coğrafya: uydu yükseklik verisi üretilmiş arazinin yerine geçer
+      if (this.gercek) { hm.set(this.gercek.hm); kenar.length = 0; }
       // Sütunları doldur
       const yuzeyVars = P.yuzey === 'kuruot' ? B.BOZKIR : P.yuzey === 'kuru' ? B.KURU : B.CIMEN;
       const karEsik = f.kar ? Math.min(P.karEsik, 34) : P.karEsik;
@@ -167,6 +170,8 @@
       this.ustGuncelle();
 
       // Yapılar ve özel alanlar
+      if (this.gercek) this.gercekYapilar(this.gercek);
+      else {
       if (f.sehir || f.koy) this.yollar(f.sehir ? B.ASFALT : B.TOPRAK);
       if (f.bogaz) this.bogazKoprusu();
       if (f.nehir) this.nehirKoprusu();
@@ -179,6 +184,7 @@
       if (f.liman && kenar.length) this.liman();
       this.evler();
       if (f.yeralti) this.yeraltiSehri();
+      }
       this.gizliOda();
       this.ustGuncelle();
       this.bitkiler();
@@ -189,9 +195,58 @@
         const y = this.ust[z * S + x];
         if (this.al(x, y, z) !== B.SU) this.loot.push({ x: x + 0.5, y: y + 1, z: z + 0.5, nadir: 0 });
       }
-      this.yerler.unshift({ ad: il[1], x: S / 2, z: S / 2, ana: true });
+      if (!this.gercek || !this.yerler.some(y => y.ad === il[1])) this.yerler.unshift({ ad: il[1], x: S / 2, z: S / 2, ana: true });
       this.haritaResmi();
       this.parcalar.forEach(p => { p.kirli = true; });
+    }
+
+    // Gerçek coğrafya: göller/dereler, yollar, OSM binalarına göre evler, gerçek köy adları
+    gercekYapilar(G) {
+      const r = this.r;
+      for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+        const k = z * S + x, h = this.zem[k] - 1;
+        if (G.su[k] && h > SU) { this.koy(x, h, z, B.SU); this.koy(x, h - 1, z, B.KUM); this.dolu[k] = 1; }
+      }
+      for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+        const k = z * S + x, h = this.zem[k] - 1;
+        if (!G.yol[k] || G.su[k] || h <= SU || this.al(x, h, z) === B.SU) continue;
+        this.koy(x, h, z, G.yol[k] === 1 ? B.ASFALT : B.TOPRAK); this.dolu[k] = 1;
+      }
+      this.ustGuncelle();
+      const evKur = (cx, cz, sehir) => {
+        const w = 5, d = 5, x0 = Math.round(cx) - 2, z0 = Math.round(cz) - 2;
+        if (x0 < 3 || z0 < 3 || x0 + w > S - 3 || z0 + d > S - 3) return false;
+        let mn = 999, mx = 0;
+        for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+          const k = (z0 + dz) * S + x0 + dx;
+          if (this.dolu[k] || G.su[k]) return false;
+          const h = this.ust[k]; if (h <= SU || this.al(x0 + dx, h, z0 + dz) === B.SU) return false;
+          mn = Math.min(mn, h); mx = Math.max(mx, h);
+        }
+        if (mx - mn > 2) return false;
+        const stil = sehir && r() < 0.45 ? 'modern' : this.P.stil;
+        this.ev(x0, z0, w, d, mx + 1, stil, stil === 'modern' ? 2 + Math.floor(r() * 2) : (r() < 0.2 ? 2 : 1));
+        return true;
+      };
+      // Bina yoğunluğuna göre evler (en yoğun hücrelerden başlayarak)
+      const hucre = [];
+      for (let i = 0; i < S * S; i++) if (G.bina[i]) hucre.push(i);
+      hucre.sort((a, b) => G.bina[b] - G.bina[a]);
+      const sinir = Math.round(45 * this.af);
+      let n = 0;
+      for (const i of hucre) { if (n >= sinir) break; if (evKur(i % S, Math.floor(i / S), G.bina[i] > 6)) n++; }
+      // Gerçek köyler ve mahalleler: adlarını haritaya yaz, bina verisi yoksa birkaç ev kur
+      for (const y of G.yerler) {
+        this.yerler.push({ ad: y.ad, x: y.x, z: y.z, ana: y.tur === 'town' || y.tur === 'city' });
+        let yakin = 0;
+        for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) {
+          const x = Math.round(y.x) + dx, z = Math.round(y.z) + dz;
+          if (x >= 0 && z >= 0 && x < S && z < S && G.bina[z * S + x]) yakin++;
+        }
+        if (yakin) continue;
+        const hedef = y.tur === 'town' || y.tur === 'city' ? 8 : y.tur === 'village' ? 3 : 2;
+        for (let t = 0, kurulan = 0; t < 30 && kurulan < hedef; t++) if (evKur(y.x + (r() - 0.5) * 16, y.z + (r() - 0.5) * 16, false)) kurulan++;
+      }
     }
 
     yerBul(w, d, tol, deneme, kenarPay) {
@@ -598,8 +653,10 @@
         if (f.cay && z % 3 === 0 && b === B.CIMEN && r() < 0.85 && x % 24 < 18) { this.koy(x, g + 1, z, B.CAY); continue; }
         if (f.findik && b === B.CIMEN && r() < 0.06) { this.koy(x, g + 1, z, B.YAPRAK); if (r() < 0.5) this.koy(x, g + 2, z, B.YAPRAK); continue; }
         if (f.meyve && x % 6 === 0 && z % 6 === 0 && r() < 0.8) { this.agac(x, g + 1, z, 'yaprakli'); continue; }
-        if (r() < yog) {
-          let tur = P.agac;
+        let y2 = yog;
+        if (this.gercek) { const o = this.gercek.orman[k]; y2 = o === 1 ? 0.11 : o === 2 ? 0.05 : P.agacYog * 0.5; if (this.gercek.yol[k]) y2 = 0; }
+        if (r() < y2) {
+          let tur = this.gercek && this.gercek.orman[k] === 2 ? 'yaprakli' : P.agac;
           if (f.zeytin && r() < 0.7) tur = 'zeytin';
           if (b === B.KAR) tur = 'kozalakli';
           this.agac(x, g + 1, z, tur);

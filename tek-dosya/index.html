@@ -318,6 +318,9 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #dokunmatik.ucak button:not(.d-al):not(.ust-dugmeler button){display:none!important}
 #dokunmatik.ucak .d-al{display:flex!important;width:120px;height:64px;font-size:1.3rem;background:rgba(200,16,46,.8);left:auto;right:calc(max(20px,env(safe-area-inset-right)) + 10px);top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 90px);transform:none}
 #yukleme-yazi{white-space:pre-line;text-align:center}
+.gercek-sec{display:flex;gap:8px;align-items:flex-start;background:rgba(42,166,184,.12);border:1px solid rgba(42,166,184,.4);border-radius:10px;padding:10px;margin-bottom:10px;font-size:.88rem}
+.gercek-sec input{margin-top:3px;transform:scale(1.2)}
+.kaynak{text-align:center;margin-top:6px;font-size:.72rem}
 
 </style>
 </head>
@@ -352,6 +355,7 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 <!-- HARİTA SEÇİMİ -->
 <div id="ekran-harita" class="ekran gizli sayfa">
   <div class="ust"><button class="geri">◀ Geri</button><h2>Harita Seç — 81 İl ve İlçeler</h2></div>
+  <label class="gercek-sec"><input type="checkbox" id="a-gercek"> 🌍 <b>Gerçek coğrafya</b> — haritayı gerçek arazi, köy, yol ve ormanlarla kur (internet gerekir; OpenStreetMap + uydu yükseklik verisi)</label>
   <input id="harita-ara" class="ara" type="search" placeholder="İl veya ilçe ara (ör. Akçakoca, Bodrum, Uzungöl)" autocomplete="off">
   <div id="bolge-sekme" class="sekme"></div>
   <p id="bolge-senaryo" class="not"></p>
@@ -398,10 +402,11 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 <div id="ekran-durum" class="ekran gizli sayfa">
   <div class="ust"><button class="geri">◀ Geri</button><h2>Geliştirme Durumu</h2></div>
   <div class="metin">
-    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.6)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
+    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.7)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
     <h3>✅ Çalışan</h3>
     <ul>
       <li>81 ilin tamamı ve 127 öne çıkan ilçe ayrı haritalar olarak oynanabilir; il/ilçe araması</li>
+      <li>🌍 Gerçek coğrafya: uydu yükseklik verisi + OpenStreetMap köyler, yollar, ormanlar, dereler (internet gerekir)</li>
       <li>Mobil: düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, tam ekran</li>
       <li>Blok kırma/koyma, kaynak toplama, üretim, sandıklar, el bombasıyla yapı hasarı</li>
       <li>Battle Royale: uçaktan atlama, paraşüt, ganimet, 8 aşamalı daralan bölge, ikmal paketi, 13 silah, zırh, ilk yardım</li>
@@ -1430,10 +1435,11 @@ void main(){
     ustGuncelle() { for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) this.ust[z * S + x] = this.zemin(x, z); }
 
     // ---------------- HARİTA ÜRETİMİ ----------------
-    uret(il, bolge, boyut) {
+    uret(il, bolge, boyut, gercek) {
       if (boyut && boyut !== this.S) this.boyutla(boyut);
       S = this.S;
       const af = (S * S) / (160 * 160); this.af = af;
+      this.gercek = gercek && gercek.S === S ? gercek : null;
       this.il = il; this.bolge = bolge;
       const f = {}; il[2].forEach(k => { f[k] = 1; }); this.f = f;
       const P = bolge.profil; this.P = P;
@@ -1485,6 +1491,8 @@ void main(){
           let t = 0; for (let d = -2; d <= 2; d++) t += tmp[BB.clamp(z + d, 0, S - 1) * S + x]; hm[z * S + x] = t / 5;
         }
       }
+      // Gerçek coğrafya: uydu yükseklik verisi üretilmiş arazinin yerine geçer
+      if (this.gercek) { hm.set(this.gercek.hm); kenar.length = 0; }
       // Sütunları doldur
       const yuzeyVars = P.yuzey === 'kuruot' ? B.BOZKIR : P.yuzey === 'kuru' ? B.KURU : B.CIMEN;
       const karEsik = f.kar ? Math.min(P.karEsik, 34) : P.karEsik;
@@ -1508,6 +1516,8 @@ void main(){
       this.ustGuncelle();
 
       // Yapılar ve özel alanlar
+      if (this.gercek) this.gercekYapilar(this.gercek);
+      else {
       if (f.sehir || f.koy) this.yollar(f.sehir ? B.ASFALT : B.TOPRAK);
       if (f.bogaz) this.bogazKoprusu();
       if (f.nehir) this.nehirKoprusu();
@@ -1520,6 +1530,7 @@ void main(){
       if (f.liman && kenar.length) this.liman();
       this.evler();
       if (f.yeralti) this.yeraltiSehri();
+      }
       this.gizliOda();
       this.ustGuncelle();
       this.bitkiler();
@@ -1530,9 +1541,58 @@ void main(){
         const y = this.ust[z * S + x];
         if (this.al(x, y, z) !== B.SU) this.loot.push({ x: x + 0.5, y: y + 1, z: z + 0.5, nadir: 0 });
       }
-      this.yerler.unshift({ ad: il[1], x: S / 2, z: S / 2, ana: true });
+      if (!this.gercek || !this.yerler.some(y => y.ad === il[1])) this.yerler.unshift({ ad: il[1], x: S / 2, z: S / 2, ana: true });
       this.haritaResmi();
       this.parcalar.forEach(p => { p.kirli = true; });
+    }
+
+    // Gerçek coğrafya: göller/dereler, yollar, OSM binalarına göre evler, gerçek köy adları
+    gercekYapilar(G) {
+      const r = this.r;
+      for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+        const k = z * S + x, h = this.zem[k] - 1;
+        if (G.su[k] && h > SU) { this.koy(x, h, z, B.SU); this.koy(x, h - 1, z, B.KUM); this.dolu[k] = 1; }
+      }
+      for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
+        const k = z * S + x, h = this.zem[k] - 1;
+        if (!G.yol[k] || G.su[k] || h <= SU || this.al(x, h, z) === B.SU) continue;
+        this.koy(x, h, z, G.yol[k] === 1 ? B.ASFALT : B.TOPRAK); this.dolu[k] = 1;
+      }
+      this.ustGuncelle();
+      const evKur = (cx, cz, sehir) => {
+        const w = 5, d = 5, x0 = Math.round(cx) - 2, z0 = Math.round(cz) - 2;
+        if (x0 < 3 || z0 < 3 || x0 + w > S - 3 || z0 + d > S - 3) return false;
+        let mn = 999, mx = 0;
+        for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+          const k = (z0 + dz) * S + x0 + dx;
+          if (this.dolu[k] || G.su[k]) return false;
+          const h = this.ust[k]; if (h <= SU || this.al(x0 + dx, h, z0 + dz) === B.SU) return false;
+          mn = Math.min(mn, h); mx = Math.max(mx, h);
+        }
+        if (mx - mn > 2) return false;
+        const stil = sehir && r() < 0.45 ? 'modern' : this.P.stil;
+        this.ev(x0, z0, w, d, mx + 1, stil, stil === 'modern' ? 2 + Math.floor(r() * 2) : (r() < 0.2 ? 2 : 1));
+        return true;
+      };
+      // Bina yoğunluğuna göre evler (en yoğun hücrelerden başlayarak)
+      const hucre = [];
+      for (let i = 0; i < S * S; i++) if (G.bina[i]) hucre.push(i);
+      hucre.sort((a, b) => G.bina[b] - G.bina[a]);
+      const sinir = Math.round(45 * this.af);
+      let n = 0;
+      for (const i of hucre) { if (n >= sinir) break; if (evKur(i % S, Math.floor(i / S), G.bina[i] > 6)) n++; }
+      // Gerçek köyler ve mahalleler: adlarını haritaya yaz, bina verisi yoksa birkaç ev kur
+      for (const y of G.yerler) {
+        this.yerler.push({ ad: y.ad, x: y.x, z: y.z, ana: y.tur === 'town' || y.tur === 'city' });
+        let yakin = 0;
+        for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) {
+          const x = Math.round(y.x) + dx, z = Math.round(y.z) + dz;
+          if (x >= 0 && z >= 0 && x < S && z < S && G.bina[z * S + x]) yakin++;
+        }
+        if (yakin) continue;
+        const hedef = y.tur === 'town' || y.tur === 'city' ? 8 : y.tur === 'village' ? 3 : 2;
+        for (let t = 0, kurulan = 0; t < 30 && kurulan < hedef; t++) if (evKur(y.x + (r() - 0.5) * 16, y.z + (r() - 0.5) * 16, false)) kurulan++;
+      }
     }
 
     yerBul(w, d, tol, deneme, kenarPay) {
@@ -1939,8 +1999,10 @@ void main(){
         if (f.cay && z % 3 === 0 && b === B.CIMEN && r() < 0.85 && x % 24 < 18) { this.koy(x, g + 1, z, B.CAY); continue; }
         if (f.findik && b === B.CIMEN && r() < 0.06) { this.koy(x, g + 1, z, B.YAPRAK); if (r() < 0.5) this.koy(x, g + 2, z, B.YAPRAK); continue; }
         if (f.meyve && x % 6 === 0 && z % 6 === 0 && r() < 0.8) { this.agac(x, g + 1, z, 'yaprakli'); continue; }
-        if (r() < yog) {
-          let tur = P.agac;
+        let y2 = yog;
+        if (this.gercek) { const o = this.gercek.orman[k]; y2 = o === 1 ? 0.11 : o === 2 ? 0.05 : P.agacYog * 0.5; if (this.gercek.yol[k]) y2 = 0; }
+        if (r() < y2) {
+          let tur = this.gercek && this.gercek.orman[k] === 2 ? 'yaprakli' : P.agac;
           if (f.zeytin && r() < 0.7) tur = 'zeytin';
           if (b === B.KAR) tur = 'kozalakli';
           this.agac(x, g + 1, z, tur);
@@ -2172,6 +2234,207 @@ void main(){
     }
   }
   BB.Dunya = Dunya;
+})();
+
+</script>
+<script>
+'use strict';
+// Gerçek coğrafya: seçilen il/ilçenin gerçek arazisini ve yerleşimlerini oyuncunun cihazında indirir.
+//  • Konum: OpenStreetMap Nominatim (ad → enlem/boylam)
+//  • Yükseklik: Terrain Tiles (AWS Open Data, Terrarium biçimi, deniz derinliği dahil)
+//  • Köyler, yollar, ormanlar, dereler, göller, binalar: OpenStreetMap Overpass API
+// Veri © OpenStreetMap katkıda bulunanlar (ODbL). İnternet yoksa oyun üretilmiş haritaya geri döner.
+(function () {
+  // Her harita yaklaşık 8 km × 8 km gerçek alanı kapsar (PUBG Erangel ölçeğinde); blok başına metre harita boyutuna göre değişir
+  const G = BB.Gercek = { onbellek: {}, ALAN_M: 8000, ZOOM: 12 };
+  const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  G.KAYNAK = 'Harita verisi © OpenStreetMap katkıda bulunanlar (ODbL) · Yükseklik: Terrain Tiles (AWS Open Data / Mapzen)';
+
+  function zamanAsimi(ms) { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }
+
+  // 1) Konum bul
+  G.konum = async function (kayit) {
+    const anahtar = 'konum_' + kayit.tamAd;
+    const kayitli = BB.depo.al(anahtar, null);
+    if (kayitli) return kayitli;
+    const q = kayit.il[4] ? kayit.il[1] + ', ' + kayit.il[4] + ', Türkiye' : kayit.il[1] + ', Türkiye';
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tr&accept-language=tr&q=' + encodeURIComponent(q);
+    const r = await fetch(url, { signal: zamanAsimi(15000), headers: { 'Accept': 'application/json' } });
+    if (!r.ok) throw new Error('Konum servisi yanıt vermedi (' + r.status + ')');
+    const j = await r.json();
+    if (!j.length) throw new Error('Konum bulunamadı: ' + q);
+    const k = { lat: +j[0].lat, lon: +j[0].lon };
+    BB.depo.koy(anahtar, k);
+    return k;
+  };
+
+  // Web Mercator piksel dönüşümleri
+  const pikselX = (lon, z) => (lon + 180) / 360 * 256 * (1 << z);
+  const pikselY = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * (1 << z); };
+
+  function karoYukle(z, x, y) {
+    return new Promise((coz, red) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const t = setTimeout(() => red(new Error('Yükseklik verisi zaman aşımı')), 20000);
+      img.onload = () => {
+        clearTimeout(t);
+        try {
+          const c = document.createElement('canvas'); c.width = c.height = 256;
+          const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+          const d = g.getImageData(0, 0, 256, 256).data, e = new Float32Array(256 * 256);
+          for (let i = 0; i < e.length; i++) e[i] = d[i * 4] * 256 + d[i * 4 + 1] + d[i * 4 + 2] / 256 - 32768;
+          coz(e);
+        } catch (err) { red(new Error('Yükseklik verisi okunamadı')); }
+      };
+      img.onerror = () => { clearTimeout(t); red(new Error('Yükseklik verisi indirilemedi')); };
+      img.src = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + z + '/' + x + '/' + y + '.png';
+    });
+  }
+
+  // 2) Yükseklik ızgarası (metre)
+  G.yukseklik = async function (k, S, olcek) {
+    const z = G.ZOOM, yari = S * olcek / 2;
+    const dLat = yari / 111320, dLon = yari / (111320 * Math.cos(k.lat * Math.PI / 180));
+    const kuzey = k.lat + dLat, guney = k.lat - dLat, bati = k.lon - dLon, dogu = k.lon + dLon;
+    const tx0 = Math.floor(pikselX(bati, z) / 256), tx1 = Math.floor(pikselX(dogu, z) / 256);
+    const ty0 = Math.floor(pikselY(kuzey, z) / 256), ty1 = Math.floor(pikselY(guney, z) / 256);
+    const karolar = {};
+    const isler = [];
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) isler.push(karoYukle(z, tx, ty).then(e => { karolar[tx + '_' + ty] = e; }));
+    await Promise.all(isler);
+    const piks = (gx, gy) => {
+      const tx = Math.floor(gx / 256), ty = Math.floor(gy / 256), t = karolar[tx + '_' + ty];
+      if (!t) return 0;
+      return t[(gy - ty * 256) * 256 + (gx - tx * 256)];
+    };
+    const yuk = new Float32Array(S * S);
+    for (let zz = 0; zz < S; zz++) for (let x = 0; x < S; x++) {
+      const lat = kuzey - (zz + 0.5) / S * 2 * dLat, lon = bati + (x + 0.5) / S * 2 * dLon;
+      const px = pikselX(lon, z) - 0.5, py = pikselY(lat, z) - 0.5;
+      const x0 = Math.floor(px), y0 = Math.floor(py), fx = px - x0, fy = py - y0;
+      yuk[zz * S + x] = (piks(x0, y0) * (1 - fx) + piks(x0 + 1, y0) * fx) * (1 - fy) + (piks(x0, y0 + 1) * (1 - fx) + piks(x0 + 1, y0 + 1) * fx) * fy;
+    }
+    return { yuk, kutu: { kuzey, guney, bati, dogu } };
+  };
+
+  // 3) OpenStreetMap nesneleri
+  G.osm = async function (kutu) {
+    const b = [kutu.guney, kutu.bati, kutu.kuzey, kutu.dogu].map(v => v.toFixed(5)).join(',');
+    const q = '[out:json][timeout:40];(' +
+      'node["place"~"^(city|town|village|hamlet|suburb|neighbourhood|quarter)$"](' + b + ');' +
+      'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|track)$"](' + b + ');' +
+      'way["landuse"~"^(forest|orchard)$"](' + b + ');' +
+      'way["natural"~"^(wood|water)$"](' + b + ');' +
+      'way["waterway"~"^(river|stream|canal)$"](' + b + ');' +
+      ');out geom qt;way["building"](' + b + ');out center qt 4000;';
+    let son;
+    for (const u of OVERPASS) {
+      try {
+        const r = await fetch(u + '?data=' + encodeURIComponent(q), { signal: zamanAsimi(45000) });
+        if (!r.ok) { son = new Error('Overpass ' + r.status); continue; }
+        return await r.json();
+      } catch (e) { son = e; }
+    }
+    throw son || new Error('OpenStreetMap verisi alınamadı');
+  };
+
+  // Rasterleştirme yardımcıları
+  function cizgi(maske, S, a, b, deger, kalinlik) {
+    let x0 = Math.round(a[0]), z0 = Math.round(a[1]); const x1 = Math.round(b[0]), z1 = Math.round(b[1]);
+    const dx = Math.abs(x1 - x0), dz = -Math.abs(z1 - z0), sx = x0 < x1 ? 1 : -1, sz = z0 < z1 ? 1 : -1;
+    let e = dx + dz, guvenlik = 0;
+    while (guvenlik++ < 4000) {
+      for (let oz = 0; oz < kalinlik; oz++) for (let ox = 0; ox < kalinlik; ox++) {
+        const x = x0 + ox, z = z0 + oz;
+        if (x >= 0 && z >= 0 && x < S && z < S && (maske[z * S + x] === 0 || deger < maske[z * S + x])) maske[z * S + x] = deger;
+      }
+      if (x0 === x1 && z0 === z1) break;
+      const e2 = 2 * e;
+      if (e2 >= dz) { e += dz; x0 += sx; }
+      if (e2 <= dx) { e += dx; z0 += sz; }
+    }
+  }
+  function cokgen(maske, S, p, deger) {
+    let x0 = S, x1 = 0, z0 = S, z1 = 0;
+    for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    x0 = Math.max(0, Math.floor(x0)); z0 = Math.max(0, Math.floor(z0)); x1 = Math.min(S - 1, Math.ceil(x1)); z1 = Math.min(S - 1, Math.ceil(z1));
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
+      const px = x + 0.5, pz = z + 0.5; let ic = false;
+      for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        const [xi, zi] = p[i], [xj, zj] = p[j];
+        if ((zi > pz) !== (zj > pz) && px < (xj - xi) * (pz - zi) / (zj - zi) + xi) ic = !ic;
+      }
+      if (ic) maske[z * S + x] = deger;
+    }
+  }
+
+  // Ana giriş: veriyi indirip oyun ızgarasına çevirir
+  G.hazirla = async function (kayit, S, haber) {
+    const anahtar = kayit.tamAd + '_' + S;
+    if (G.onbellek[anahtar]) return G.onbellek[anahtar];
+    const olcek = Math.round(G.ALAN_M / S);
+    haber('Gerçek konum bulunuyor…');
+    const k = await G.konum(kayit);
+    haber('Uydu yükseklik verisi indiriliyor…');
+    const { yuk, kutu } = await G.yukseklik(k, S, olcek);
+    haber('Köyler, yollar ve ormanlar indiriliyor (OpenStreetMap)…');
+    let osm = null, osmHata = null;
+    try { osm = await G.osm(kutu); } catch (e) { osmHata = e.message || String(e); }
+    haber('Gerçek arazi kuruluyor…');
+    // Yükseklik → blok yüksekliği
+    const H = 64, SU = 14, tavan = H - 14;
+    let emin = Infinity, emax = -Infinity, deniz = false;
+    for (const e of yuk) { if (e <= 0) deniz = true; else { emin = Math.min(emin, e); emax = Math.max(emax, e); } }
+    if (!isFinite(emin)) { emin = 0; emax = 1; }
+    const taban = deniz ? 0 : emin;
+    const dikey = Math.max(15, (emax - taban) / (tavan - SU - 3));
+    const hm = new Float32Array(S * S);
+    for (let i = 0; i < S * S; i++) {
+      const e = yuk[i];
+      hm[i] = e <= 0 ? SU - 1 + Math.max(-8, e / 8) : Math.min(tavan, SU + 1.05 + (e - taban) / dikey);
+    }
+    // OSM → ızgara
+    const enlemBoy = (lat, lon) => [(lon - kutu.bati) / (kutu.dogu - kutu.bati) * S, (kutu.kuzey - lat) / (kutu.kuzey - kutu.guney) * S];
+    const su = new Uint8Array(S * S), yol = new Uint8Array(S * S), orman = new Uint8Array(S * S), bina = new Uint16Array(S * S);
+    const yerler = [];
+    if (osm && osm.elements) {
+      for (const el of osm.elements) {
+        const t = el.tags || {};
+        if (el.type === 'node' && t.place && t.name) {
+          const [x, z] = enlemBoy(el.lat, el.lon);
+          if (x >= 2 && z >= 2 && x < S - 2 && z < S - 2) yerler.push({ ad: t.name, x, z, tur: t.place });
+          continue;
+        }
+        if (el.type !== 'way') continue;
+        if (t.building && el.center) {
+          const [x, z] = enlemBoy(el.center.lat, el.center.lon);
+          const xi = Math.floor(x), zi = Math.floor(z);
+          if (xi >= 0 && zi >= 0 && xi < S && zi < S) bina[zi * S + xi]++;
+          continue;
+        }
+        if (!el.geometry) continue;
+        const p = el.geometry.map(g => enlemBoy(g.lat, g.lon));
+        if (t.highway) {
+          const ana = /^(motorway|trunk|primary)$/.test(t.highway), orta = /^(secondary|tertiary|residential|unclassified)$/.test(t.highway);
+          for (let i = 1; i < p.length; i++) cizgi(yol, S, p[i - 1], p[i], ana || orta ? 1 : 2, ana ? 2 : 1);
+        } else if (t.waterway) {
+          for (let i = 1; i < p.length; i++) cizgi(su, S, p[i - 1], p[i], 2, t.waterway === 'river' ? 2 : 1);
+        } else if (t.natural === 'water') cokgen(su, S, p, 1);
+        else if (t.landuse === 'forest' || t.natural === 'wood') cokgen(orman, S, p, 1);
+        else if (t.landuse === 'orchard') cokgen(orman, S, p, 2);
+      }
+    }
+    // Yerleşim adlarını önem sırasına göre sınırla
+    const SIRA = { city: 0, town: 1, suburb: 2, village: 3, quarter: 4, neighbourhood: 5, hamlet: 6 };
+    yerler.sort((a, b) => SIRA[a.tur] - SIRA[b.tur]);
+    const veri = {
+      S, olcek, dikey, hm, su, yol, orman, bina, yerler: yerler.slice(0, 40), merkez: k, kutu,
+      osmVar: !!osm, osmHata, kaynak: G.KAYNAK
+    };
+    G.onbellek[anahtar] = veri;
+    return veri;
+  };
 })();
 
 </script>
@@ -2938,7 +3201,7 @@ void main(){
   const SES = BB.Ses;
 
   BB.ayar = Object.assign({
-    fps: 60, kalite: 'otomatik', ilce: '', dugme: 1, solAtes: false, otoAtes: false, jiro: false, jiroHassasiyet: 1, titresim: true, dinamik: true, hassasiyet: 1, dokunHassasiyet: 1, hacim: 0.8, sesliBildirim: true,
+    fps: 60, kalite: 'otomatik', ilce: '', gercek: true, dugme: 1, solAtes: false, otoAtes: false, jiro: false, jiroHassasiyet: 1, titresim: true, dinamik: true, hassasiyet: 1, dokunHassasiyet: 1, hacim: 0.8, sesliBildirim: true,
     sesTuru: 'erkek', muzik: 0.5, fov: 75, ad: 'Oyuncu', fpsGoster: true, kiyafet: 0, il: 34, mod: 'br', takim: 1
   }, BB.depo.al('ayar', {}));
   BB.ayarKaydet = () => BB.depo.koy('ayar', BB.ayar);
@@ -2964,11 +3227,19 @@ void main(){
     O.durum = 'yukleniyor';
     const olcu = O.olcu = BB.haritaOlcu(kayit);
     BB.Arayuz.yukleniyor(kayit.tamAd + ' haritası oluşturuluyor…');
-    setTimeout(() => {
+    setTimeout(async () => {
+      let gercek = null;
+      O.gercekNot = null;
+      if (BB.ayar.gercek && BB.Gercek) {
+        try { gercek = await BB.Gercek.hazirla(kayit, olcu.S, m => BB.Arayuz.yukleniyor(kayit.tamAd + ': ' + m)); }
+        catch (e) { O.gercekNot = 'Gerçek coğrafya verisi alınamadı (' + (e.message || e) + '); üretilmiş harita kullanılıyor.'; }
+        if (gercek && !gercek.osmVar) O.gercekNot = 'Gerçek arazi yüklendi; köy/yol verisi alınamadı (' + gercek.osmHata + ').';
+      }
       const t0 = performance.now();
       if (!O.dunya) O.dunya = new BB.Dunya(olcu.S);
       const D = O.dunya;
-      D.uret(kayit.il, kayit.bolge, olcu.S);
+      D.uret(kayit.il, kayit.bolge, olcu.S, gercek);
+      O.gercek = !!D.gercek;
       const P = D.parcalar; let i = 0;
       // Parçaları küçük gruplar hâlinde oluştur: büyük haritada ekran donmaz, ilerleme gösterilir
       const adim = () => {
@@ -4360,7 +4631,7 @@ void main(){
 
   function haritaKart() {
     const k = BB.haritaBul(A.il, A.ilce), o = BB.haritaOlcu(k);
-    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
+    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + (A.gercek ? '🌍 Gerçek coğrafya · ' : '') + o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
   }
   function modSecimi() {
     const m = A.mod === 'insa' ? 'insa' : A.dereceli ? 'dereceli' : 'br';
@@ -4399,6 +4670,8 @@ void main(){
       sek.appendChild(d);
     });
     $('#harita-ara').value = '';
+    $('#a-gercek').checked = !!A.gercek;
+    $('#a-gercek').onchange = e => { A.gercek = e.target.checked; BB.ayarKaydet(); haritaKart(); };
     $('#harita-ara').oninput = e => haritaAra(e.target.value);
     bolgeSec(BB.IL[A.il].bolge);
   }
@@ -4597,6 +4870,8 @@ void main(){
     $('#bolge-satir').style.display = O.mod === 'br' ? '' : 'none';
     $('#hud-il').textContent = O.tamAd + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
     $('#akis').innerHTML = '';
+    if (O.gercekNot) setTimeout(() => UI.toast(O.gercekNot), 2500);
+    else if (O.gercek) setTimeout(() => UI.akis('🌍 Gerçek coğrafya: ' + O.tamAd + ' (OpenStreetMap + uydu yükseklik verisi)'), 1500);
     if (!dokunmatik) { UI.toast(O.mod === 'br' ? 'Uçaktasın: istediğin yerde Boşluk/E ile ATLA · ekrana tıklayıp fareyle bak' : 'Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
     else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Uçaktasın: haritaya bak, istediğin yerde ATLA' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
   };
@@ -4722,7 +4997,7 @@ void main(){
   function buyukHarita() {
     if (panelAcik === 'harita') { panelKapat(); return; }
     panelAc('harita');
-    $('#panel-harita').innerHTML = '<div class="ust"><h2>' + O.tamAd + ' Haritası</h2><button class="kapat">✕</button></div><canvas id="buyuk-harita"></canvas>';
+    $('#panel-harita').innerHTML = '<div class="ust"><h2>' + O.tamAd + ' Haritası' + (O.gercek ? ' 🌍' : '') + '</h2><button class="kapat">✕</button></div><canvas id="buyuk-harita"></canvas>' + (O.gercek ? '<p class="not kaynak">' + BB.Gercek.KAYNAK + '</p>' : '');
     $('#panel-harita .kapat').onclick = panelKapat;
     buyukHaritaCiz();
   }

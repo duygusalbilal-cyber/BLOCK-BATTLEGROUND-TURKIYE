@@ -44,6 +44,7 @@
 <!-- HARİTA SEÇİMİ -->
 <div id="ekran-harita" class="ekran gizli sayfa">
   <div class="ust"><button class="geri">◀ Geri</button><h2>Harita Seç — 81 İl ve İlçeler</h2></div>
+  <label class="gercek-sec"><input type="checkbox" id="a-gercek"> 🌍 <b>Gerçek coğrafya</b> — haritayı gerçek arazi, köy, yol ve ormanlarla kur (internet gerekir; OpenStreetMap + uydu yükseklik verisi)</label>
   <input id="harita-ara" class="ara" type="search" placeholder="İl veya ilçe ara (ör. Akçakoca, Bodrum, Uzungöl)" autocomplete="off">
   <div id="bolge-sekme" class="sekme"></div>
   <p id="bolge-senaryo" class="not"></p>
@@ -90,10 +91,11 @@
 <div id="ekran-durum" class="ekran gizli sayfa">
   <div class="ust"><button class="geri">◀ Geri</button><h2>Geliştirme Durumu</h2></div>
   <div class="metin">
-    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.6)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
+    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.7)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
     <h3>✅ Çalışan</h3>
     <ul>
       <li>81 ilin tamamı ve 127 öne çıkan ilçe ayrı haritalar olarak oynanabilir; il/ilçe araması</li>
+      <li>🌍 Gerçek coğrafya: uydu yükseklik verisi + OpenStreetMap köyler, yollar, ormanlar, dereler (internet gerekir)</li>
       <li>Mobil: düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, tam ekran</li>
       <li>Blok kırma/koyma, kaynak toplama, üretim, sandıklar, el bombasıyla yapı hasarı</li>
       <li>Battle Royale: uçaktan atlama, paraşüt, ganimet, 8 aşamalı daralan bölge, ikmal paketi, 13 silah, zırh, ilk yardım</li>
@@ -207,6 +209,7 @@
 <script src="js/doku.js"></script>
 <script src="js/cizim.js"></script>
 <script src="js/dunya.js"></script>
+<script src="js/gercek.js"></script>
 <script src="js/ses.js"></script>
 <script src="js/performans.js"></script>
 <script src="js/savas.js"></script>

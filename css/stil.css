@@ -307,3 +307,6 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 #dokunmatik.ucak button:not(.d-al):not(.ust-dugmeler button){display:none!important}
 #dokunmatik.ucak .d-al{display:flex!important;width:120px;height:64px;font-size:1.3rem;background:rgba(200,16,46,.8);left:auto;right:calc(max(20px,env(safe-area-inset-right)) + 10px);top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 90px);transform:none}
 #yukleme-yazi{white-space:pre-line;text-align:center}
+.gercek-sec{display:flex;gap:8px;align-items:flex-start;background:rgba(42,166,184,.12);border:1px solid rgba(42,166,184,.4);border-radius:10px;padding:10px;margin-bottom:10px;font-size:.88rem}
+.gercek-sec input{margin-top:3px;transform:scale(1.2)}
+.kaynak{text-align:center;margin-top:6px;font-size:.72rem}

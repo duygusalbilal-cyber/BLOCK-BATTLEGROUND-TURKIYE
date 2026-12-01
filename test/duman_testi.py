@@ -26,6 +26,7 @@ with sync_playwright() as p:
     sayfa.on('pageerror', lambda e: hatalar.append(str(e)))
     sayfa.goto(URL)
     sayfa.wait_for_selector('#ekran-ana:not(.gizli)', timeout=30000)
+    sayfa.evaluate('BB.ayar.gercek = false')  # bu test üretilmiş haritaları sınar (gerçek coğrafya: gercek_testi.py)
     sayfa.wait_for_timeout(800)
     sayfa.screenshot(path=os.path.join(CIKTI, '1_lobi.png'))
 
@@ -109,6 +110,7 @@ with sync_playwright() as p:
     mobil.on('pageerror', lambda e: hatalar.append('mobil: ' + str(e)))
     mobil.goto(URL)
     mobil.wait_for_selector('#ekran-ana:not(.gizli)', timeout=30000)
+    mobil.evaluate('BB.ayar.gercek = false')
     mobil.wait_for_timeout(600)
     mobil.screenshot(path=os.path.join(CIKTI, '7_mobil_lobi.png'))
     mobil.evaluate('BB.O.baslat(61, "br", 1)')

@@ -1,4 +1,4 @@
-# Geliştirme Durumu — v0.6
+# Geliştirme Durumu — v0.7
 
 Proje belgesinin 15. maddesi gereği: **hiçbir özellik çalışıyormuş gibi gösterilmez.** Aşağıdaki tablo bu sürümde gerçekte neyin olduğunu gösterir.
 
@@ -43,7 +43,8 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | 81 il ayrı ayrı tanımlı | ✅ | Her ilin plakası, bölgesi, özellik listesi ve tanımı var |
 | İlçe haritaları | ✅ | 127 öne çıkan ilçe (Akçakoca, Mengen, Ayvalık, Bodrum, Çaykara/Uzungöl, Derinkuyu…) ayrı harita olarak oynanır; arama ile bulunur. Türkiye'deki 973 ilçenin tamamı henüz yok |
 | 81 ilin tamamı oynanabilir | ✅ | Her il seçildiğinde kendi haritası üretilir; 81 haritanın birbirinden farklı olduğu testle doğrulanır |
-| Gerçek coğrafyadan esinlenme | ⚠️ | Boğaz, göl, kanyon, peribacası, traverten, çay terası, kale gibi öğeler var; şehirlerin gerçek sokak planı ya da ölçekli arazisi değil |
+| Gerçek coğrafya (varsayılan açık) | ✅ | Seçilen yerin çevresindeki yaklaşık 8 km × 8 km alan, oyuncunun cihazında indirilen gerçek verilerle kurulur: uydu yükseklik verisi (dağlar, vadiler, kıyı, deniz derinliği), OpenStreetMap köy/mahalle adları ve konumları, yollar, ormanlar ve meyve bahçeleri, dereler, göller, bina yoğunluğuna göre evler. Ölçek: 1 blok ≈ 25–42 m, yükseklik orantılı sıkıştırılır. Binalar birebir kopya değil, gerçek yoğunluğa göre yerleştirilmiş blok evlerdir. İnternet yoksa üretilmiş haritaya geçilir. Not: Bu özellik geliştirme ortamında sahte verilerle test edildi; canlı servislerle ilk deneme oyuncunun cihazında yapılacak |
+| Üretilmiş harita (gerçek coğrafya kapalıyken) | ⚠️ | Boğaz, göl, kanyon, peribacası, traverten, çay terası, kale gibi öğeler var; şehirlerin gerçek sokak planı ya da ölçekli arazisi değil |
 | Gizli alanlar | ✅ | Her haritada çini döşeli gizli oda ve nadir sandık |
 | Bölgesel mimari | ✅ | 7 yapı stili + han/çarşı (kurşun kubbe, çini bant), kale, antik kent, liman, fabrika |
 | Bölgesel hava ve senaryo | ⚠️ | Her bölgenin kendi havası ve senaryo açıklaması var; mevsim döngüsü yok |

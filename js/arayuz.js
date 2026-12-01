@@ -60,7 +60,7 @@
 
   function haritaKart() {
     const k = BB.haritaBul(A.il, A.ilce), o = BB.haritaOlcu(k);
-    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
+    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + (A.gercek ? '🌍 Gerçek coğrafya · ' : '') + o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
   }
   function modSecimi() {
     const m = A.mod === 'insa' ? 'insa' : A.dereceli ? 'dereceli' : 'br';
@@ -99,6 +99,8 @@
       sek.appendChild(d);
     });
     $('#harita-ara').value = '';
+    $('#a-gercek').checked = !!A.gercek;
+    $('#a-gercek').onchange = e => { A.gercek = e.target.checked; BB.ayarKaydet(); haritaKart(); };
     $('#harita-ara').oninput = e => haritaAra(e.target.value);
     bolgeSec(BB.IL[A.il].bolge);
   }
@@ -297,6 +299,8 @@
     $('#bolge-satir').style.display = O.mod === 'br' ? '' : 'none';
     $('#hud-il').textContent = O.tamAd + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
     $('#akis').innerHTML = '';
+    if (O.gercekNot) setTimeout(() => UI.toast(O.gercekNot), 2500);
+    else if (O.gercek) setTimeout(() => UI.akis('🌍 Gerçek coğrafya: ' + O.tamAd + ' (OpenStreetMap + uydu yükseklik verisi)'), 1500);
     if (!dokunmatik) { UI.toast(O.mod === 'br' ? 'Uçaktasın: istediğin yerde Boşluk/E ile ATLA · ekrana tıklayıp fareyle bak' : 'Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
     else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Uçaktasın: haritaya bak, istediğin yerde ATLA' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
   };
@@ -422,7 +426,7 @@
   function buyukHarita() {
     if (panelAcik === 'harita') { panelKapat(); return; }
     panelAc('harita');
-    $('#panel-harita').innerHTML = '<div class="ust"><h2>' + O.tamAd + ' Haritası</h2><button class="kapat">✕</button></div><canvas id="buyuk-harita"></canvas>';
+    $('#panel-harita').innerHTML = '<div class="ust"><h2>' + O.tamAd + ' Haritası' + (O.gercek ? ' 🌍' : '') + '</h2><button class="kapat">✕</button></div><canvas id="buyuk-harita"></canvas>' + (O.gercek ? '<p class="not kaynak">' + BB.Gercek.KAYNAK + '</p>' : '');
     $('#panel-harita .kapat').onclick = panelKapat;
     buyukHaritaCiz();
   }
