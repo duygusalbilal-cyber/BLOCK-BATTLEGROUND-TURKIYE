@@ -85,7 +85,7 @@
       o.connect(f); f.connect(g); g.connect(S.ana); o.start();
       S._m = { o, g };
     }
-    const taban = tur === 'motosiklet' ? 70 : tur === 'tekne' ? 38 : 45;
+    const taban = tur === 'motosiklet' ? 70 : tur === 'tekne' ? 38 : tur === 'ucak' ? 32 : 45;
     S._m.o.frequency.setTargetAtTime(taban + Math.abs(hiz) * 6, c.currentTime, 0.06);
     S._m.g.gain.setTargetAtTime(0.06 + Math.min(0.08, Math.abs(hiz) * 0.004), c.currentTime, 0.1);
   };

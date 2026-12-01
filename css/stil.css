@@ -304,3 +304,6 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
   #mobil-ipucu{left:46%;max-width:22vw}
   #btn-tamekran{top:calc(max(12px,env(safe-area-inset-top)) + 58px);left:24px;right:auto;bottom:auto}
 }
+#dokunmatik.ucak button:not(.d-al):not(.ust-dugmeler button){display:none!important}
+#dokunmatik.ucak .d-al{display:flex!important;width:120px;height:64px;font-size:1.3rem;background:rgba(200,16,46,.8);left:auto;right:calc(max(20px,env(safe-area-inset-right)) + 10px);top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 90px);transform:none}
+#yukleme-yazi{white-space:pre-line;text-align:center}

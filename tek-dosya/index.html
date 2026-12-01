@@ -315,6 +315,9 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
   #mobil-ipucu{left:46%;max-width:22vw}
   #btn-tamekran{top:calc(max(12px,env(safe-area-inset-top)) + 58px);left:24px;right:auto;bottom:auto}
 }
+#dokunmatik.ucak button:not(.d-al):not(.ust-dugmeler button){display:none!important}
+#dokunmatik.ucak .d-al{display:flex!important;width:120px;height:64px;font-size:1.3rem;background:rgba(200,16,46,.8);left:auto;right:calc(max(20px,env(safe-area-inset-right)) + 10px);top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 90px);transform:none}
+#yukleme-yazi{white-space:pre-line;text-align:center}
 
 </style>
 </head>
@@ -366,7 +369,7 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
   <div class="ust"><button class="geri">◀ Geri</button><h2>Nasıl Oynanır</h2></div>
   <div class="metin">
     <h3>Amaç</h3>
-    <p>Battle Royale modunda paraşütle haritaya inersin. Evlerden, sandıklardan ve gizli alanlardan silah, mermi, zırh ve ilk yardım topla. Mavi güvenli bölge zamanla daralır; dışında kalırsan can kaybedersin. Son kalan oyuncu ya da takım kazanır.</p>
+    <p>Battle Royale modunda uçakla haritanın üzerinden geçersin; istediğin anda ATLA ve paraşütle in. Haritalar büyüklüğüne göre 10–20 dakika sürer. Evlerden, sandıklardan ve gizli alanlardan silah, mermi, zırh ve ilk yardım topla. Mavi güvenli bölge zamanla daralır; dışında kalırsan can kaybedersin. Son kalan oyuncu ya da takım kazanır.</p>
     <h3>Bilgisayar</h3>
     <ul>
       <li><b>W A S D</b> hareket · <b>Shift</b> koş · <b>Boşluk</b> zıpla / yüz</li>
@@ -395,13 +398,14 @@ body{-webkit-touch-callout:none;overscroll-behavior:none}
 <div id="ekran-durum" class="ekran gizli sayfa">
   <div class="ust"><button class="geri">◀ Geri</button><h2>Geliştirme Durumu</h2></div>
   <div class="metin">
-    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.5)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
+    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.6)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
     <h3>✅ Çalışan</h3>
     <ul>
       <li>81 ilin tamamı ve 127 öne çıkan ilçe ayrı haritalar olarak oynanabilir; il/ilçe araması</li>
       <li>Mobil: düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, tam ekran</li>
       <li>Blok kırma/koyma, kaynak toplama, üretim, sandıklar, el bombasıyla yapı hasarı</li>
-      <li>Battle Royale: paraşüt, ganimet, daralan bölge, ikmal paketi, 13 silah, zırh, ilk yardım</li>
+      <li>Battle Royale: uçaktan atlama, paraşüt, ganimet, 8 aşamalı daralan bölge, ikmal paketi, 13 silah, zırh, ilk yardım</li>
+      <li>Haritaya göre boyut, süre ve oyuncu sayısı: ilçe ~10 dk / 32, orta il ~15 dk / 48, büyük il ~20 dk / 60 oyuncu</li>
       <li>Yapay zekâ rakipler; İkili/Takım modunda bot takım arkadaşları, canlandırma, hızlı mesaj komutları</li>
       <li>Türkçe arayüz ve cihazın Türkçe konuşma sentezi ile sesli bildirimler</li>
       <li>FPS sınırı (30/45/60/90/120, ekranın desteklediği kadar), dinamik çözünürlük, kalite önerisi</li>
@@ -888,6 +892,13 @@ BB.ILCELER = {
 };
 BB.ILCE_SAYISI = Object.values(BB.ILCELER).reduce((t, l) => t + l.length, 0);
 
+// Harita ölçüsü (PUBG'deki gibi haritaya göre boyut, süre ve oyuncu sayısı)
+BB.BUYUK_IL = [34, 6, 35, 42, 25, 58, 16, 7, 1, 27, 21, 65, 38, 33, 61, 55];
+BB.haritaOlcu = function (kayit) {
+  if (kayit.il[4]) return { S: 192, dk: 10, oyuncu: 32, tip: 'Küçük harita' };
+  if (BB.BUYUK_IL.includes(kayit.il[0])) return { S: 320, dk: 20, oyuncu: 60, tip: 'Büyük harita' };
+  return { S: 256, dk: 15, oyuncu: 48, tip: 'Orta harita' };
+};
 // Harita anahtarı: il merkezi için yalnızca plaka, ilçe için plaka + ilçe adı
 BB.haritaBul = function (plaka, ilce) {
   const k = BB.IL[plaka]; if (!k) return null;
@@ -1332,7 +1343,7 @@ void main(){
 // Blok dünyası: il/bölge profiline göre harita üretimi, parça (chunk) ağı, ışın izleme, patlama hasarı.
 (function () {
   const B = BB.B;
-  const S = 160, H = 64, SU = 14, CH = 16;
+  let S = 160; const H = 64, SU = 14, CH = 16; // S harita boyutuna göre değişir (tek dünya etkin)
 
   // Büyüyebilen Float32 tampon (her parça inşasında yeniden kullanılır)
   class Tampon {
@@ -1376,7 +1387,10 @@ void main(){
   };
 
   class Dunya {
-    constructor() {
+    constructor(boyut) { this.boyutla(boyut || 160); }
+    boyutla(boy) {
+      if (this.parcalar && BB.R && BB.R.gl) this.parcalar.forEach(p => BB.R.parcaSil(p));
+      S = boy;
       this.S = S; this.H = H; this.SU = SU; this.CH = CH;
       this.v = new Uint8Array(S * S * H);
       this.ust = new Uint8Array(S * S);
@@ -1416,7 +1430,10 @@ void main(){
     ustGuncelle() { for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) this.ust[z * S + x] = this.zemin(x, z); }
 
     // ---------------- HARİTA ÜRETİMİ ----------------
-    uret(il, bolge) {
+    uret(il, bolge, boyut) {
+      if (boyut && boyut !== this.S) this.boyutla(boyut);
+      S = this.S;
+      const af = (S * S) / (160 * 160); this.af = af;
       this.il = il; this.bolge = bolge;
       const f = {}; il[2].forEach(k => { f[k] = 1; }); this.f = f;
       const P = bolge.profil; this.P = P;
@@ -1498,8 +1515,8 @@ void main(){
       if (f.peribacasi) this.peribacalari();
       if (f.traverten) this.traverten();
       if (f.antik) this.antikKent();
-      if (f.sanayi) { this.fabrika(); this.fabrika(); }
-      if (f.sehir) this.han();
+      if (f.sanayi) { this.fabrika(); this.fabrika(); if (af > 1.5) this.fabrika(); }
+      if (f.sehir) { this.han(); if (af > 2.5) this.han(); }
       if (f.liman && kenar.length) this.liman();
       this.evler();
       if (f.yeralti) this.yeraltiSehri();
@@ -1508,7 +1525,7 @@ void main(){
       this.bitkiler();
       this.ustGuncelle();
       // Rastgele açık alan ganimet noktaları
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < Math.round(70 * af); i++) {
         const x = 4 + Math.floor(r() * (S - 8)), z = 4 + Math.floor(r() * (S - 8));
         const y = this.ust[z * S + x];
         if (this.al(x, y, z) !== B.SU) this.loot.push({ x: x + 0.5, y: y + 1, z: z + 0.5, nadir: 0 });
@@ -1645,7 +1662,7 @@ void main(){
 
     peribacalari() {
       const r = this.r; let ilk = null;
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < Math.round(30 * this.af); i++) {
         const x = 12 + Math.floor(r() * (S - 24)), z = 12 + Math.floor(r() * (S - 24)), k = z * S + x;
         if (this.ust[k] <= SU + 1 || this.dolu[k]) continue;
         const g = this.ust[k], ht = 7 + Math.floor(r() * 10), rb = 2 + r() * 1.8;
@@ -1835,7 +1852,7 @@ void main(){
 
     evler() {
       const f = this.f, r = this.r;
-      const sayi = f.sehir ? 26 : f.koy ? 11 : f.tasyamac ? 22 : 15;
+      const sayi = Math.round((f.sehir ? 26 : f.koy ? 11 : f.tasyamac ? 22 : 15) * this.af);
       const tol = f.tasyamac ? 5 : 2;
       for (let i = 0; i < sayi; i++) {
         const w = 5 + Math.floor(r() * 4), d = 5 + Math.floor(r() * 4);
@@ -2246,7 +2263,7 @@ void main(){
       o.connect(f); f.connect(g); g.connect(S.ana); o.start();
       S._m = { o, g };
     }
-    const taban = tur === 'motosiklet' ? 70 : tur === 'tekne' ? 38 : 45;
+    const taban = tur === 'motosiklet' ? 70 : tur === 'tekne' ? 38 : tur === 'ucak' ? 32 : 45;
     S._m.o.frequency.setTargetAtTime(taban + Math.abs(hiz) * 6, c.currentTime, 0.06);
     S._m.g.gain.setTargetAtTime(0.06 + Math.min(0.08, Math.abs(hiz) * 0.004), c.currentTime, 0.1);
   };
@@ -2662,13 +2679,20 @@ void main(){
   };
 
   // ---------------- GÜVENLİ BÖLGE ----------------
-  const FAZLAR = [
-    { bekle: 50, daral: 40, oran: 0.6, hasar: 1 }, { bekle: 40, daral: 35, oran: 0.55, hasar: 2 },
-    { bekle: 35, daral: 30, oran: 0.5, hasar: 4 }, { bekle: 30, daral: 25, oran: 0.45, hasar: 6 },
-    { bekle: 25, daral: 20, oran: 0.35, hasar: 8 }, { bekle: 20, daral: 20, oran: 0, hasar: 12 }
+  // PUBG'ye benzer 8 aşama; toplam ≈ 14 dk, haritanın süresine göre ölçeklenir
+  const TEMEL = [
+    { bekle: 120, daral: 90, oran: 0.6, hasar: 0.5 }, { bekle: 90, daral: 60, oran: 0.6, hasar: 1 },
+    { bekle: 75, daral: 50, oran: 0.55, hasar: 2 }, { bekle: 60, daral: 40, oran: 0.55, hasar: 4 },
+    { bekle: 50, daral: 35, oran: 0.5, hasar: 6 }, { bekle: 40, daral: 30, oran: 0.5, hasar: 8 },
+    { bekle: 30, daral: 25, oran: 0.45, hasar: 10 }, { bekle: 25, daral: 20, oran: 0, hasar: 14 }
   ];
+  BB.BOLGE_TEMEL_SN = TEMEL.reduce((t, f) => t + f.bekle + f.daral, 0);
+  let FAZLAR = TEMEL;
   class Bolge {
-    constructor(S, r) {
+    constructor(S, r, dakika) {
+      const k = (dakika || 14) * 60 / BB.BOLGE_TEMEL_SN;
+      FAZLAR = TEMEL.map(f => ({ bekle: f.bekle * k, daral: f.daral * k, oran: f.oran, hasar: f.hasar }));
+      this.fazSayisi = FAZLAR.length;
       this.S = S; this.r = r;
       this.cx = S / 2; this.cz = S / 2; this.R = S * 0.78;
       this.faz = 0; this.durum = 'bekle'; this.sayac = FAZLAR[0].bekle; this.hasar = FAZLAR[0].hasar;
@@ -2938,15 +2962,23 @@ void main(){
   O.baslat = function (plaka, mod, takimBoyu, ilce) {
     const kayit = BB.haritaBul(plaka, ilce); if (!kayit) return;
     O.durum = 'yukleniyor';
+    const olcu = O.olcu = BB.haritaOlcu(kayit);
     BB.Arayuz.yukleniyor(kayit.tamAd + ' haritası oluşturuluyor…');
     setTimeout(() => {
       const t0 = performance.now();
-      if (!O.dunya) O.dunya = new BB.Dunya();
+      if (!O.dunya) O.dunya = new BB.Dunya(olcu.S);
       const D = O.dunya;
-      D.uret(kayit.il, kayit.bolge);
-      for (const p of D.parcalar) { const m = D.parcaAgi(p); BB.R.parcaYukle(p, m.o, m.t); p.kirli = false; }
-      O.uretimSuresi = Math.round(performance.now() - t0);
-      O.kur(kayit, mod, takimBoyu);
+      D.uret(kayit.il, kayit.bolge, olcu.S);
+      const P = D.parcalar; let i = 0;
+      // Parçaları küçük gruplar hâlinde oluştur: büyük haritada ekran donmaz, ilerleme gösterilir
+      const adim = () => {
+        const son = performance.now() + 45;
+        while (i < P.length && performance.now() < son) { const p = P[i++]; const m = D.parcaAgi(p); BB.R.parcaYukle(p, m.o, m.t); p.kirli = false; }
+        BB.Arayuz.yukleniyor(kayit.tamAd + ' haritası oluşturuluyor… %' + Math.round(i / P.length * 100) + '\n' + olcu.tip + ' · ' + olcu.S + '×' + olcu.S + ' m · ~' + olcu.dk + ' dk · ' + olcu.oyuncu + ' oyuncu');
+        if (i < P.length) setTimeout(adim, 0);
+        else { O.uretimSuresi = Math.round(performance.now() - t0); O.kur(kayit, mod, takimBoyu); }
+      };
+      adim();
     }, 60);
   };
 
@@ -2954,7 +2986,7 @@ void main(){
     const D = O.dunya, S = D.S;
     const r = O.r = BB.rng((Date.now() ^ BB.hash(kayit.il[1])) >>> 0);
     O.il = kayit.il; O.tamAd = kayit.tamAd; O.bolgeVeri = kayit.bolge; O.mod = mod; O.takimBoyu = mod === 'br' ? takimBoyu : 1;
-    O.zaman = 0; O.gun = 0.27 + r() * 0.3; O.esyalar = []; O.bombalar = []; O.ikmal = null; O.ikmalSayac = -1;
+    O.zaman = 0; O.gun = 0.27 + r() * 0.3; O.ucak = null; O.toplamTakim = 1; O.esyalar = []; O.bombalar = []; O.ikmal = null; O.ikmalSayac = -1;
     O.hava = kayit.bolge.profil.hava; O.havaAktif = O.hava !== 'acik' && r() < 0.7; O.havaSayac = 60 + r() * 60;
     O.bitti = false; O.sesler = {}; O.sayac = { yol: 0, blok: 0, sandik: 0, gizli: 0 };
     O.dereceli = mod === 'br' && !!BB.ayar.dereceli; O.gizliBulundu = false; O.emir = { tur: 'takip' };
@@ -2964,9 +2996,14 @@ void main(){
     p.mod = 'silah'; p.secBlok = B.KESME; p.kazma = null; p.tedavi = null;
     O.herkes = [p]; O.botlar = [];
     if (mod === 'br') {
-      p.x = S / 2 + (r() - 0.5) * 70; p.z = S / 2 + (r() - 0.5) * 70; p.y = D.H + 22; p.parasut = true; p.pitch = -0.75;
+      // Uçak rotası: haritayı rastgele bir hat boyunca geçer (PUBG gibi)
+      const ua = r() * 6.28, um = S * 0.6, ucx = S / 2 + (r() - 0.5) * S * 0.3, ucz = S / 2 + (r() - 0.5) * S * 0.3;
+      O.ucak = { x0: ucx - Math.cos(ua) * um, z0: ucz - Math.sin(ua) * um, x1: ucx + Math.cos(ua) * um, z1: ucz + Math.sin(ua) * um, t: 0, sure: (2 * um) / 13, y: D.H + 40, yaw: Math.atan2(-Math.cos(ua), -Math.sin(ua)) };
+      O.ucak.x = O.ucak.x0; O.ucak.z = O.ucak.z0;
+      p.ucakta = true; p.x = O.ucak.x; p.z = O.ucak.z; p.y = O.ucak.y; p.pitch = -0.3; p.yaw = O.ucak.yaw;
       // Takımlar
-      const toplam = 24;
+      const toplam = O.olcu.oyuncu;
+      O.toplamTakim = Math.floor(toplam / O.takimBoyu);
       const takimSay = Math.floor(toplam / O.takimBoyu);
       let ad = 0;
       const adlar = BB.BOT_ADLARI.slice().sort(() => r() - 0.5);
@@ -2978,14 +3015,14 @@ void main(){
           if (t === 0) { b.x = p.x + (k - 1.5) * 2; b.z = p.z + 2; b.y = D.H + 20; b.parasut = true; }
           else { b.x = BB.clamp(bx + (r() - 0.5) * 6, 3, S - 3); b.z = BB.clamp(bz + (r() - 0.5) * 6, 3, S - 3); b.y = D.ust[Math.floor(b.z) * S + Math.floor(b.x)] + 1.1; }
           b.kiyafet = t === 0 ? p.kiyafet : BB.KIYAFETLER[Math.floor(r() * 4)];
-          b.silahAlZaman = t === 0 ? 2 : 25 + r() * 45;
+          b.silahAlZaman = 1e9; b.ucakta = true; b.atlaT = t === 0 ? 2 : 0.1 + r() * 0.85;
           b.dusunme = r() * 0.3; b.tepki = 0; b.seri = 0; b.strafe = r() < 0.5 ? -1 : 1; b.takilma = 0;
           O.botlar.push(b); O.herkes.push(b);
         }
       }
       // Ganimet
       for (const L of D.loot) if (r() < 0.8) BB.ganimetUret(r, L.nadir).forEach((e, i) => O.esyaBirak(L.x + (i - 0.5) * 0.6, L.y, L.z, e));
-      O.bolge = new BB.Bolge(S, r);
+      O.bolge = new BB.Bolge(S, r, O.olcu.dk);
     } else {
       p.x = S / 2 + 0.5; p.z = S / 2 + 3.5; p.y = D.ust[Math.floor(p.z) * S + Math.floor(p.x)] + 1.2;
       p.sinirsiz = true; p.ucus = false;
@@ -3124,7 +3161,7 @@ void main(){
     BB.depo.koy('istatistik', ist);
     SES.konus(kazandi ? 'zafer' : 'bitti');
     if (document.pointerLockElement) document.exitPointerLock();
-    const sonuc = { kazandi, sira, toplam: Math.floor(24 / O.takimBoyu), oldurme: p.oldurme, hasar: Math.round(p.hasarVerilen), sure: O.zaman, il: O.tamAd, dereceli: O.dereceli, sayac: Object.assign({}, O.sayac, { yol: Math.round(O.sayac.yol) }), bolge: O.bolgeVeri.id };
+    const sonuc = { kazandi, sira, toplam: O.toplamTakim, oldurme: p.oldurme, hasar: Math.round(p.hasarVerilen), sure: O.zaman, il: O.tamAd, dereceli: O.dereceli, sayac: Object.assign({}, O.sayac, { yol: Math.round(O.sayac.yol) }), bolge: O.bolgeVeri.id };
     sonuc.odul = BB.Ilerleme.macBitti(sonuc);
     setTimeout(() => { O.durum = 'bitti'; BB.Arayuz.sonuc(sonuc); }, 1600);
   };
@@ -3156,7 +3193,7 @@ void main(){
     const hb = D.isin(ex, ey, ez, dx, dy, dz, W.menzil, b => { const t = BB.BLOK[b][4]; return t === 1 || t === 3; });
     let enD = hb ? hb.d : W.menzil, hedef = null, kafa = false;
     for (const o of O.herkes) {
-      if (o === s || !o.canli || o.takim === s.takim) continue;
+      if (o === s || !o.canli || o.takim === s.takim || o.ucakta) continue;
       if (Math.abs(o.x - ex) > enD + 2 && Math.abs(o.z - ez) > enD + 2) continue;
       if (o.dusmus) {
         const t = BB.isinKutu(ex, ey, ez, dx, dy, dz, o.x - 0.5, o.y, o.z - 0.5, o.x + 0.5, o.y + 0.6, o.z + 0.5);
@@ -3202,6 +3239,13 @@ void main(){
     if (G.jiroYaw || G.jiroPitch) { p.yaw += G.jiroYaw * zumK; p.pitch += G.jiroPitch * zumK; G.jiroYaw = G.jiroPitch = 0; }
     if (!G.once) G.once = {};
     const tusBasildi = (k) => { if (G.tus[k] && !G.once[k]) { G.once[k] = true; return true; } if (!G.tus[k]) G.once[k] = false; return false; };
+    if (p.ucakta) {
+      p.pitch = BB.clamp(p.pitch, -1.2, 0.4); G.bakDX = 0; G.bakDY = 0;
+      p.x = O.ucak.x; p.z = O.ucak.z; p.y = O.ucak.y;
+      BB.Arayuz.istem('ATLA');
+      if (tusBasildi('Space') || tusBasildi('KeyF') || tusBasildi('KeyE') || G.alIstek || G.zipla) { G.alIstek = false; atla(p); }
+      return;
+    }
     if (p.arac) {
       p.yaw += G.bakDX * 0.0025 * A.hassasiyet; // geri al: araçta bakış kamerayı döndürür
       p.bakYaw -= G.bakDX * 0.0035 * A.hassasiyet; p.bakYaw *= (1 - Math.min(1, dt * 0.6));
@@ -3431,7 +3475,7 @@ void main(){
     if (b.silahlar[0]) {
       const menzil = BB.SILAHLAR[b.silahlar[0].k].sinif === 'keskin' ? 110 : 60;
       for (const o of O.herkes) {
-        if (!o.canli || o.takim === b.takim) continue;
+        if (!o.canli || o.takim === b.takim || o.ucakta) continue;
         const d = Math.hypot(o.x - b.x, o.y - b.y, o.z - b.z);
         if (d > menzil || d >= enD) continue;
         if (gorur(b, o)) { en = o; enD = d; }
@@ -3483,6 +3527,7 @@ void main(){
   function botGuncelle(b, dt) {
     const D = O.dunya;
     if (!b.canli) return;
+    if (b.ucakta) { b.x = O.ucak.x; b.z = O.ucak.z; b.y = O.ucak.y; return; }
     if (b.dusmus) { b.vx = b.vz = 0; BB.fizik(D, b, dt); return; }
     b.dusunme -= dt; b.tepki -= dt; b.atesBekle -= dt;
     if (b.dusunme <= 0) { b.dusunme = 0.25 + O.r() * 0.15; botDusun(b); }
@@ -3605,13 +3650,14 @@ void main(){
     if (tur === 'daraliyor') { SES.konus('daraliyor'); SES.uyari(); }
     if (tur === 'yeniBolge') {
       SES.konus('yeniBolge');
-      if (faz === 1 || faz === 3) { setTimeout(() => SES.konus('havaDestek'), 2500); O.ikmalSayac = 8; }
+      if (faz === 1 || faz === 3 || faz === 5) { setTimeout(() => SES.konus('havaDestek'), 2500); O.ikmalSayac = 8; }
     }
   }
 
   O.guncelle = function (dt) {
     O.zaman += dt;
-    O.gun = (O.gun + dt / 480) % 1;
+    O.gun = (O.gun + dt / 900) % 1;
+    ucakGuncelle(dt);
     O.havaSayac -= dt;
     if (O.havaSayac <= 0) { O.havaSayac = 60 + O.r() * 60; O.havaAktif = O.hava !== 'acik' && O.r() < 0.6; }
     oyuncuGuncelle(dt);
@@ -3627,7 +3673,7 @@ void main(){
         if (!kurtariliyor) { o.kanama -= dt * 5; o.canlandirma = Math.max(0, o.canlandirma - dt); }
         if (o.kanama <= 0) O.olum(o, o.sonSaldiran, 'Kanama');
       }
-      if (Z && saniye && Z.disarida(o.x, o.z)) {
+      if (Z && saniye && !o.ucakta && Z.disarida(o.x, o.z)) {
         if (o.dusmus) o.kanama -= Z.hasar * 2;
         else { o.hp -= Z.hasar; o.sonHasar = O.zaman; if (o === O.oyuncu) SES.hasar(); if (o.hp <= 0) O.olum(o, null); }
       }
@@ -3643,7 +3689,7 @@ void main(){
       O.tespitSayac = 0.5;
       const d = p.yon();
       for (const b of O.botlar) {
-        if (!b.canli || b.takim === p.takim) continue;
+        if (!b.canli || b.takim === p.takim || b.ucakta) continue;
         const dx = b.x - p.x, dz = b.z - p.z, dist = Math.hypot(dx, dz);
         if (dist > 80) continue;
         const ileri = (dx * d[0] + dz * d[2]) / (dist * Math.hypot(d[0], d[2]) || 1);
@@ -3688,6 +3734,45 @@ void main(){
     if (cevap) setTimeout(() => SES.konus(cevap, 'takim'), 900);
   };
 
+  // ---------------- UÇAK VE ATLAYIŞ ----------------
+  function atla(o) {
+    const U = O.ucak; if (!o.ucakta) return;
+    o.ucakta = false; o.parasut = true; o.vy = 0;
+    o.x = BB.clamp(U.x + (Math.random() - 0.5) * 3, 2, O.dunya.S - 2); o.z = BB.clamp(U.z + (Math.random() - 0.5) * 3, 2, O.dunya.S - 2); o.y = U.y - 3;
+    if (o.bot) o.silahAlZaman = O.zaman + (o.takim === 0 ? 2 : 20 + O.r() * 40);
+    if (o === O.oyuncu) {
+      o.pitch = -0.75; o.kamY = o.y + 1.62; BB.Ses.motor(null); BB.Arayuz.istem(null);
+      BB.Arayuz.toast('Atladın! İnmek istediğin yere doğru süzül');
+      O.botlar.forEach(b => { if (b.takim === o.takim && b.ucakta) { atla(b); b.x = BB.clamp(o.x + (Math.random() - 0.5) * 6, 2, O.dunya.S - 2); b.z = BB.clamp(o.z + (Math.random() - 0.5) * 6, 2, O.dunya.S - 2); } });
+    }
+  }
+  function ucakGuncelle(dt) {
+    const U = O.ucak; if (!U) return;
+    U.t += dt / U.sure;
+    const t = U.t;
+    U.x = BB.lerp(U.x0, U.x1, t); U.z = BB.lerp(U.z0, U.z1, t);
+    const p = O.oyuncu;
+    for (const b of O.botlar) if (b.ucakta && b.takim !== p.takim && (t >= b.atlaT || t >= 0.98)) atla(b);
+    if (p.ucakta) { BB.Ses.motor(9, 'ucak'); if (t >= 0.97) { atla(p); BB.Arayuz.toast('Uçak rotanın sonuna geldi: otomatik atlandı'); } }
+  }
+  function ucakKamera(p) {
+    const U = O.ucak, yk = p.yaw, uz = 30;
+    const cx = U.x + Math.sin(yk) * uz * Math.cos(-p.pitch), cy = U.y + 6 + Math.sin(-p.pitch) * uz, cz = U.z + Math.cos(yk) * uz * Math.cos(-p.pitch);
+    const dx = U.x - cx, dy = U.y - 6 - cy, dz = U.z - cz, l = Math.hypot(dx, dy, dz);
+    return [cx, cy, cz, [dx / l, dy / l, dz / l]];
+  }
+  function ucakCiz(U) {
+    M.birim(taban); M.tasi(taban, U.x, U.y, U.z); M.donY(taban, U.yaw);
+    const g = renk('#6b705c'), k = renk('#3f4236');
+    parca(taban, 0, 0, 0, 0, 3, 3, 16, g);
+    parca(taban, 0, 0.4, -8.6, 0, 2.4, 2.2, 1.4, renk('#8a8f78'));
+    parca(taban, 0, 1.1, -0.5, 0, 22, 0.35, 3.2, g);
+    parca(taban, 0, 2.6, 7.2, 0, 0.3, 3.2, 2.4, g);
+    parca(taban, 0, 1.4, 7.4, 0, 7, 0.3, 1.8, g);
+    for (const x of [-7, -3.5, 3.5, 7]) parca(taban, x, 0.6, -1.6, 0, 0.9, 0.9, 1.8, k);
+    parca(taban, 0, 0.9, -1.0, 0, 3.05, 0.12, 10, renk('#c8102e'));
+  }
+
   // ---------------- ARAÇLAR ----------------
   function yeniArac(tur, x, y, z, r) {
     const T = BB.ARAC[tur];
@@ -3695,15 +3780,16 @@ void main(){
   }
   function aracYerlestir(r) {
     const D = O.dunya, S = D.S; let kara = 0, su = 0;
-    for (let t = 0; t < 1500 && (kara < 10 || su < 3); t++) {
+    const karaHedef = Math.min(26, Math.round(10 * D.af)), suHedef = D.af > 2 ? 5 : 3;
+    for (let t = 0; t < 3000 && (kara < karaHedef || su < suHedef); t++) {
       const x = 5 + Math.floor(r() * (S - 10)), z = 5 + Math.floor(r() * (S - 10)), g = D.ust[z * S + x];
       if (D.al(x, g, z) === B.SU) {
-        if (su >= 3) continue;
+        if (su >= suHedef) continue;
         let y = g; while (y > 0 && D.al(x, y, z) === B.SU) y--;
         if (g - y >= 2) { O.araclar.push(yeniArac('tekne', x + 0.5, D.SU + 0.65, z + 0.5, r)); su++; }
         continue;
       }
-      if (kara >= 10) continue;
+      if (kara >= karaHedef) continue;
       let ok = true;
       const bitki = (b) => !b || BB.BLOK[b][4] === 2;
       for (let dz = -2; dz <= 2 && ok; dz++) for (let dx = -1; dx <= 1; dx++) {
@@ -4025,13 +4111,14 @@ void main(){
     M.perspektif(proj, fov, as, 0.08, 400);
     let d = p.yon();
     let ey = p.canli ? p.kamY : p.y + 6, ex = p.x, ez = p.z;
-    if (p.arac) { const k = aracKamera(p); ex = k[0]; ey = k[1]; ez = k[2]; d = k[3]; }
+    if (p.ucakta) { const k = ucakKamera(p); ex = k[0]; ey = k[1]; ez = k[2]; d = k[3]; }
+    else if (p.arac) { const k = aracKamera(p); ex = k[0]; ey = k[1]; ez = k[2]; d = k[3]; }
     M.bakis(gorus, ex, ey, ez, d[0], d[1], d[2]);
     M.carp(vp, proj, gorus);
     koni.guncelle(vp);
     const gk = gokRengi();
     Rs.vp = vp; Rs.eye = [ex, ey, ez]; Rs.sis = gk.c; Rs.isik = gk.isik;
-    const uzak = p.parasut ? Math.max(110, Q.gorus) : Q.gorus * (1 - 0.2 * BB.Perf.dengeSeviye) * (O.havaAktif ? HAVA_K[O.hava] : 1);
+    const uzak = p.ucakta ? Math.max(190, Q.gorus) : p.parasut ? Math.max(130, Q.gorus) : Q.gorus * (1 - 0.2 * BB.Perf.dengeSeviye) * (O.havaAktif ? HAVA_K[O.hava] : 1);
     Rs.sisUzak = uzak; Rs.sisYakin = uzak * 0.45;
     gl.clearColor(gk.c[0], gk.c[1], gk.c[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -4054,7 +4141,7 @@ void main(){
     // Varlıklar
     BB.R.varlikBasla();
     for (const b of O.botlar) {
-      if (!b.canli || b.arac || b.yolcuArac) continue;
+      if (!b.canli || b.arac || b.yolcuArac || b.ucakta) continue;
       if (Math.hypot(b.x - p.x, b.z - p.z) > uzak + 5) continue;
       if (!koni.kutu(b.x - 1, b.y, b.z - 1, b.x + 1, b.y + 3.5, b.z + 1)) continue;
       O.askerCiz(b.x, b.y, b.z, b.yaw, b.kiyafet, { yurume: b.yurume, silah: b.silahlar[0] && b.silahlar[0].k, dusmus: b.dusmus, isaret: b.takim === p.takim ? '#29d3ff' : null, parasut: b.parasut, pitch: b.pitch });
@@ -4070,6 +4157,7 @@ void main(){
       aracCiz(a);
       if (a.tur === 'motosiklet' && a.surucu) O.askerCiz(a.x, a.y + 0.25, a.z, a.yaw, a.surucu.kiyafet, {});
     }
+    if (O.ucak && O.ucak.t < 1.4) ucakCiz(O.ucak);
     for (const g of O.bombalar) { M.birim(mm); M.tasi(mm, g.x, g.y, g.z); M.olcekle(mm, 0.18, 0.22, 0.18); BB.R.kutu(mm, renk('#3b5323')); }
     if (O.ikmal) {
       const k = O.ikmal;
@@ -4123,7 +4211,7 @@ void main(){
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
 
     // Birinci şahıs silah / blok
-    if (p.canli && !p.dusmus && !p.arac && !(p.nisan && W && W.zum >= 4)) {
+    if (p.canli && !p.dusmus && !p.arac && !p.ucakta && !(p.nisan && W && W.zum >= 4)) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       M.perspektif(proj, (as < 1 ? 100 : 70) * Math.PI / 180, as, 0.01, 10);
       BB.R.varlikBasla(proj, [0, 0, 0], false);
@@ -4271,8 +4359,8 @@ void main(){
   UI.yukleniyor = function (m) { UI.goster('yukleniyor'); $('#yukleme-yazi').textContent = m; panelKapat(); };
 
   function haritaKart() {
-    const k = BB.haritaBul(A.il, A.ilce);
-    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + k.bolge.ad + ' Bölgesi · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
+    const k = BB.haritaBul(A.il, A.ilce), o = BB.haritaOlcu(k);
+    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
   }
   function modSecimi() {
     const m = A.mod === 'insa' ? 'insa' : A.dereceli ? 'dereceli' : 'br';
@@ -4324,7 +4412,8 @@ void main(){
   }
   function ilKarti(il) {
     const ilceler = BB.ILCELER[il[0]] || [];
-    return kart(il[0], il[1], il[3], il[0] === A.il, ilceler.length ? '+' + ilceler.length + ' ilçe' : '', () => ilceler.length ? ilceGoster(il) : haritaSec(il[0]));
+    const o = BB.haritaOlcu({ il });
+    return kart(il[0], il[1], o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu — ' + il[3], il[0] === A.il, ilceler.length ? '+' + ilceler.length + ' ilçe' : '', () => ilceler.length ? ilceGoster(il) : haritaSec(il[0]));
   }
   function ilceGoster(il) {
     const L = $('#il-liste'); L.innerHTML = '';
@@ -4332,7 +4421,7 @@ void main(){
     geri.onclick = () => bolgeSec(BB.IL[il[0]].bolge);
     L.appendChild(geri);
     L.appendChild(kart(il[0], il[1] + ' (il merkezi)', il[3], il[0] === A.il && !A.ilce, '', () => haritaSec(il[0])));
-    for (const x of BB.ILCELER[il[0]]) L.appendChild(kart(il[0], x[0], x[2], il[0] === A.il && A.ilce === x[0], '', () => haritaSec(il[0], x[0])));
+    for (const x of BB.ILCELER[il[0]]) L.appendChild(kart(il[0], x[0], 'Küçük harita · ~10 dk · 32 oyuncu — ' + x[2], il[0] === A.il && A.ilce === x[0], '', () => haritaSec(il[0], x[0])));
   }
   function bolgeSec(b) {
     aktifBolge = b;
@@ -4508,8 +4597,8 @@ void main(){
     $('#bolge-satir').style.display = O.mod === 'br' ? '' : 'none';
     $('#hud-il').textContent = O.tamAd + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
     $('#akis').innerHTML = '';
-    if (!dokunmatik) { UI.toast('Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
-    else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Paraşütle iniyorsun! Sol: hareket · Sağ: bakış' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
+    if (!dokunmatik) { UI.toast(O.mod === 'br' ? 'Uçaktasın: istediğin yerde Boşluk/E ile ATLA · ekrana tıklayıp fareyle bak' : 'Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
+    else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Uçaktasın: haritaya bak, istediğin yerde ATLA' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
   };
   UI.anaMenu = function () {
     O.durum = 'menu'; O.oyuncu = null; O.bolge = null; SES.motor(null); SES.muzikAyarla('lobi');
@@ -4536,7 +4625,7 @@ void main(){
   };
   UI.istem = function (m) {
     const d = $('#istem');
-    if (m !== UI._istem) { UI._istem = m; d.textContent = m ? (dokunmatik ? m : '[E] ' + m) : ''; d.style.display = m && !(dokunmatik && m.startsWith('İN')) ? 'block' : 'none'; }
+    if (m !== UI._istem) { UI._istem = m; d.textContent = m ? (dokunmatik ? m : '[E] ' + m) : ''; d.style.display = m && !(dokunmatik && (m.startsWith('İN') || m === 'ATLA')) ? 'block' : 'none'; }
   };
   UI.isabet = function (kafa) {
     const d = $('#isabet'); d.className = kafa ? 'gor kafa' : 'gor';
@@ -4659,6 +4748,8 @@ void main(){
       g.strokeStyle = '#3b8cff'; g.beginPath(); g.arc(Z.cx * k, Z.cz * k, Z.R * k, 0, 7); g.stroke();
       if (Z.durum === 'bekle') { g.strokeStyle = '#fff'; g.beginPath(); g.arc(Z.hx * k, Z.hz * k, Z.hR * k, 0, 7); g.stroke(); }
     }
+    const U = O.ucak;
+    if (U && O.oyuncu.ucakta) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * olcek; g.setLineDash([6 * olcek, 4 * olcek]); g.beginPath(); g.moveTo(U.x0 * k, U.z0 * k); g.lineTo(U.x1 * k, U.z1 * k); g.stroke(); g.setLineDash([]); }
     for (const a of O.araclar || []) { g.fillStyle = a.surucu ? '#ffd24a' : '#d9d9d9'; g.fillRect(a.x * k - 2.5 * olcek, a.z * k - 2.5 * olcek, 5 * olcek, 5 * olcek); }
     if (O.ikmal) { g.fillStyle = '#c8102e'; g.fillRect(O.ikmal.x * k - 4 * olcek, O.ikmal.z * k - 4 * olcek, 8 * olcek, 8 * olcek); }
     for (const b of O.botlar) if (b.canli && b.takim === p.takim) { g.fillStyle = '#29d3ff'; g.beginPath(); g.arc(b.x * k, b.z * k, 3.5 * olcek, 0, 7); g.fill(); }
@@ -4716,12 +4807,15 @@ void main(){
       $('#bolge-yazi').classList.toggle('uyari', Z.disarida(p.x, p.z));
     }
     const surus = !!p.arac;
+    $('#dokunmatik').classList.toggle('ucak', !!p.ucakta);
     $('#dokunmatik').classList.toggle('surus', surus);
     $('#dokunmatik').classList.toggle('heli', surus && p.arac.tur === 'helikopter');
-    $('#nisangah').style.visibility = surus ? 'hidden' : '';
+    $('#nisangah').style.visibility = surus || p.ucakta ? 'hidden' : '';
     if (surus) { $('#silah-ad').textContent = ({ tekne: '⛵ ', motosiklet: '🏍 ', helikopter: '🚁 ', kamyon: '🚚 ', arazi: '🚙 ' }[p.arac.tur] || '🚗 ') + BB.ARAC[p.arac.tur].ad + (p.arac.tur === 'helikopter' ? ' · ' + Math.round(p.arac.y - O.zeminAlti(p.arac.x, p.arac.y, p.arac.z)) + ' m' : ''); $('#mermi').textContent = Math.round(Math.abs(p.arac.hiz) * 3.6) + ' km/sa · ⛽' + Math.round(p.arac.yakit) + '% · 🔧' + Math.max(0, Math.round(p.arac.hp / BB.ARAC[p.arac.tur].hp * 100)) + '%'; }
+    else if (p.ucakta) $('#silah-ad').textContent = '✈ Uçaktasın — istediğin yerde ATLA';
     else $('#silah-ad').textContent = p.mod === 'insa' ? '⛏ İnşa: ' + BB.BLOK[p.secBlok][0] : w ? W.ad : 'Silah yok';
-    if (!surus) $('#mermi').textContent = p.mod === 'insa' ? (p.sinirsiz ? '∞' : (p.bloklar[p.secBlok] || 0) + ' blok') : w ? (p.dolum ? 'Dolduruluyor…' : w.icinde + ' / ' + p.mermi[W.mermi]) : '';
+    if (p.ucakta) $('#mermi').textContent = Math.round((1 - O.ucak.t) * O.ucak.sure) + ' sn';
+    else if (!surus) $('#mermi').textContent = p.mod === 'insa' ? (p.sinirsiz ? '∞' : (p.bloklar[p.secBlok] || 0) + ' blok') : w ? (p.dolum ? 'Dolduruluyor…' : w.icinde + ' / ' + p.mermi[W.mermi]) : '';
     $('#slotlar').innerHTML = p.silahlar.map((s, i) => '<span class="' + (i === p.aktif && p.mod === 'silah' ? 'secili' : '') + '">' + (i + 1) + ' ' + (s ? BB.SILAHLAR[s.k].ad : '—') + '</span>').join('') +
       '<span>💣' + p.bomba + '</span><span>✚' + p.ilkyardim + '</span><span>🩹' + p.sargi + '</span>' + (p.benzin ? '<span>⛽' + p.benzin + '</span>' : '');
     const ted = $('#tedavi');
@@ -4734,7 +4828,7 @@ void main(){
     $('#dusmus-ipucu').style.display = p.dusmus ? 'block' : 'none';
     if (dokunmatik) {
       $('[data-b="ates"]').textContent = $('[data-b="ates2"]').textContent = p.mod === 'insa' ? '⛏' : '🔥';
-      $('[data-b="al"]').textContent = surus ? 'İN' : UI._istem && UI._istem.startsWith('BİN') ? 'BİN' : 'AL';
+      $('[data-b="al"]').textContent = p.ucakta ? 'ATLA' : surus ? 'İN' : UI._istem && UI._istem.startsWith('BİN') ? 'BİN' : 'AL';
       $('[data-b="sarjor"]').textContent = surus ? '⛽' : 'R';
       $('[data-b="zipla"]').textContent = surus ? (p.arac.tur === 'helikopter' ? '⬆' : '⏹') : '⤒';
       $('[data-b="koy"]').style.display = p.mod === 'insa' ? '' : 'none';

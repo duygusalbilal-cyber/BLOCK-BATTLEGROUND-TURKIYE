@@ -79,6 +79,13 @@ BB.ILCELER = {
 };
 BB.ILCE_SAYISI = Object.values(BB.ILCELER).reduce((t, l) => t + l.length, 0);
 
+// Harita ölçüsü (PUBG'deki gibi haritaya göre boyut, süre ve oyuncu sayısı)
+BB.BUYUK_IL = [34, 6, 35, 42, 25, 58, 16, 7, 1, 27, 21, 65, 38, 33, 61, 55];
+BB.haritaOlcu = function (kayit) {
+  if (kayit.il[4]) return { S: 192, dk: 10, oyuncu: 32, tip: 'Küçük harita' };
+  if (BB.BUYUK_IL.includes(kayit.il[0])) return { S: 320, dk: 20, oyuncu: 60, tip: 'Büyük harita' };
+  return { S: 256, dk: 15, oyuncu: 48, tip: 'Orta harita' };
+};
 // Harita anahtarı: il merkezi için yalnızca plaka, ilçe için plaka + ilçe adı
 BB.haritaBul = function (plaka, ilce) {
   const k = BB.IL[plaka]; if (!k) return null;

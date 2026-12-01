@@ -206,13 +206,20 @@
   };
 
   // ---------------- GÜVENLİ BÖLGE ----------------
-  const FAZLAR = [
-    { bekle: 50, daral: 40, oran: 0.6, hasar: 1 }, { bekle: 40, daral: 35, oran: 0.55, hasar: 2 },
-    { bekle: 35, daral: 30, oran: 0.5, hasar: 4 }, { bekle: 30, daral: 25, oran: 0.45, hasar: 6 },
-    { bekle: 25, daral: 20, oran: 0.35, hasar: 8 }, { bekle: 20, daral: 20, oran: 0, hasar: 12 }
+  // PUBG'ye benzer 8 aşama; toplam ≈ 14 dk, haritanın süresine göre ölçeklenir
+  const TEMEL = [
+    { bekle: 120, daral: 90, oran: 0.6, hasar: 0.5 }, { bekle: 90, daral: 60, oran: 0.6, hasar: 1 },
+    { bekle: 75, daral: 50, oran: 0.55, hasar: 2 }, { bekle: 60, daral: 40, oran: 0.55, hasar: 4 },
+    { bekle: 50, daral: 35, oran: 0.5, hasar: 6 }, { bekle: 40, daral: 30, oran: 0.5, hasar: 8 },
+    { bekle: 30, daral: 25, oran: 0.45, hasar: 10 }, { bekle: 25, daral: 20, oran: 0, hasar: 14 }
   ];
+  BB.BOLGE_TEMEL_SN = TEMEL.reduce((t, f) => t + f.bekle + f.daral, 0);
+  let FAZLAR = TEMEL;
   class Bolge {
-    constructor(S, r) {
+    constructor(S, r, dakika) {
+      const k = (dakika || 14) * 60 / BB.BOLGE_TEMEL_SN;
+      FAZLAR = TEMEL.map(f => ({ bekle: f.bekle * k, daral: f.daral * k, oran: f.oran, hasar: f.hasar }));
+      this.fazSayisi = FAZLAR.length;
       this.S = S; this.r = r;
       this.cx = S / 2; this.cz = S / 2; this.R = S * 0.78;
       this.faz = 0; this.durum = 'bekle'; this.sayac = FAZLAR[0].bekle; this.hasar = FAZLAR[0].hasar;

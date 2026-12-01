@@ -2,7 +2,7 @@
 // Blok dünyası: il/bölge profiline göre harita üretimi, parça (chunk) ağı, ışın izleme, patlama hasarı.
 (function () {
   const B = BB.B;
-  const S = 160, H = 64, SU = 14, CH = 16;
+  let S = 160; const H = 64, SU = 14, CH = 16; // S harita boyutuna göre değişir (tek dünya etkin)
 
   // Büyüyebilen Float32 tampon (her parça inşasında yeniden kullanılır)
   class Tampon {
@@ -46,7 +46,10 @@
   };
 
   class Dunya {
-    constructor() {
+    constructor(boyut) { this.boyutla(boyut || 160); }
+    boyutla(boy) {
+      if (this.parcalar && BB.R && BB.R.gl) this.parcalar.forEach(p => BB.R.parcaSil(p));
+      S = boy;
       this.S = S; this.H = H; this.SU = SU; this.CH = CH;
       this.v = new Uint8Array(S * S * H);
       this.ust = new Uint8Array(S * S);
@@ -86,7 +89,10 @@
     ustGuncelle() { for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) this.ust[z * S + x] = this.zemin(x, z); }
 
     // ---------------- HARİTA ÜRETİMİ ----------------
-    uret(il, bolge) {
+    uret(il, bolge, boyut) {
+      if (boyut && boyut !== this.S) this.boyutla(boyut);
+      S = this.S;
+      const af = (S * S) / (160 * 160); this.af = af;
       this.il = il; this.bolge = bolge;
       const f = {}; il[2].forEach(k => { f[k] = 1; }); this.f = f;
       const P = bolge.profil; this.P = P;
@@ -168,8 +174,8 @@
       if (f.peribacasi) this.peribacalari();
       if (f.traverten) this.traverten();
       if (f.antik) this.antikKent();
-      if (f.sanayi) { this.fabrika(); this.fabrika(); }
-      if (f.sehir) this.han();
+      if (f.sanayi) { this.fabrika(); this.fabrika(); if (af > 1.5) this.fabrika(); }
+      if (f.sehir) { this.han(); if (af > 2.5) this.han(); }
       if (f.liman && kenar.length) this.liman();
       this.evler();
       if (f.yeralti) this.yeraltiSehri();
@@ -178,7 +184,7 @@
       this.bitkiler();
       this.ustGuncelle();
       // Rastgele açık alan ganimet noktaları
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < Math.round(70 * af); i++) {
         const x = 4 + Math.floor(r() * (S - 8)), z = 4 + Math.floor(r() * (S - 8));
         const y = this.ust[z * S + x];
         if (this.al(x, y, z) !== B.SU) this.loot.push({ x: x + 0.5, y: y + 1, z: z + 0.5, nadir: 0 });
@@ -315,7 +321,7 @@
 
     peribacalari() {
       const r = this.r; let ilk = null;
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < Math.round(30 * this.af); i++) {
         const x = 12 + Math.floor(r() * (S - 24)), z = 12 + Math.floor(r() * (S - 24)), k = z * S + x;
         if (this.ust[k] <= SU + 1 || this.dolu[k]) continue;
         const g = this.ust[k], ht = 7 + Math.floor(r() * 10), rb = 2 + r() * 1.8;
@@ -505,7 +511,7 @@
 
     evler() {
       const f = this.f, r = this.r;
-      const sayi = f.sehir ? 26 : f.koy ? 11 : f.tasyamac ? 22 : 15;
+      const sayi = Math.round((f.sehir ? 26 : f.koy ? 11 : f.tasyamac ? 22 : 15) * this.af);
       const tol = f.tasyamac ? 5 : 2;
       for (let i = 0; i < sayi; i++) {
         const w = 5 + Math.floor(r() * 4), d = 5 + Math.floor(r() * 4);

@@ -1,4 +1,4 @@
-# Geliştirme Durumu — v0.5
+# Geliştirme Durumu — v0.6
 
 Proje belgesinin 15. maddesi gereği: **hiçbir özellik çalışıyormuş gibi gösterilmez.** Aşağıdaki tablo bu sürümde gerçekte neyin olduğunu gösterir.
 
@@ -76,8 +76,10 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | Özellik | Durum | Not |
 |---|---|---|
 | Solo / İkili / Takım | ✅ | **Botlarla, çevrimdışı** |
-| Güvenli bölge, ikmal, canlandırma | ✅ | |
-| 100 oyunculu gerçek çok oyunculu | ❌ | Maç başına 24 katılımcı (1 oyuncu + 23 bot) |
+| Güvenli bölge, ikmal, canlandırma | ✅ | PUBG'deki gibi 8 aşamalı bölge; süre haritaya göre ölçeklenir |
+| Haritaya göre süre ve boyut | ✅ | İlçe: 192 m, ~10 dk, 32 oyuncu · Orta il: 256 m, ~15 dk, 48 oyuncu · Büyük il (İstanbul, Ankara, İzmir…): 320 m, ~20 dk, 60 oyuncu |
+| Uçaktan atlama | ✅ | Uçak haritayı rastgele bir rotada geçer; oyuncu istediği anda atlar, takım arkadaşları birlikte atlar, botlar rota boyunca dağılır |
+| 100 oyunculu gerçek çok oyunculu | ❌ | Maç başına haritaya göre 32–60 katılımcı (1 oyuncu + botlar) |
 | Eşleştirme, özel oda, arkadaş, klan, sesli sohbet | ❌ | |
 | Hile önleme, sunucu doğrulama, çevrimiçi liderlik | ❌ | Kişisel rekor tablosu var (yerel) |
 | Hesap sistemi, veritabanı | ❌ | Yalnızca tarayıcıda yerel kayıt |

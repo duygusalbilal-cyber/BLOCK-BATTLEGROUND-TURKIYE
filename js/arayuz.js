@@ -59,8 +59,8 @@
   UI.yukleniyor = function (m) { UI.goster('yukleniyor'); $('#yukleme-yazi').textContent = m; panelKapat(); };
 
   function haritaKart() {
-    const k = BB.haritaBul(A.il, A.ilce);
-    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + k.bolge.ad + ' Bölgesi · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
+    const k = BB.haritaBul(A.il, A.ilce), o = BB.haritaOlcu(k);
+    $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
   }
   function modSecimi() {
     const m = A.mod === 'insa' ? 'insa' : A.dereceli ? 'dereceli' : 'br';
@@ -112,7 +112,8 @@
   }
   function ilKarti(il) {
     const ilceler = BB.ILCELER[il[0]] || [];
-    return kart(il[0], il[1], il[3], il[0] === A.il, ilceler.length ? '+' + ilceler.length + ' ilçe' : '', () => ilceler.length ? ilceGoster(il) : haritaSec(il[0]));
+    const o = BB.haritaOlcu({ il });
+    return kart(il[0], il[1], o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu — ' + il[3], il[0] === A.il, ilceler.length ? '+' + ilceler.length + ' ilçe' : '', () => ilceler.length ? ilceGoster(il) : haritaSec(il[0]));
   }
   function ilceGoster(il) {
     const L = $('#il-liste'); L.innerHTML = '';
@@ -120,7 +121,7 @@
     geri.onclick = () => bolgeSec(BB.IL[il[0]].bolge);
     L.appendChild(geri);
     L.appendChild(kart(il[0], il[1] + ' (il merkezi)', il[3], il[0] === A.il && !A.ilce, '', () => haritaSec(il[0])));
-    for (const x of BB.ILCELER[il[0]]) L.appendChild(kart(il[0], x[0], x[2], il[0] === A.il && A.ilce === x[0], '', () => haritaSec(il[0], x[0])));
+    for (const x of BB.ILCELER[il[0]]) L.appendChild(kart(il[0], x[0], 'Küçük harita · ~10 dk · 32 oyuncu — ' + x[2], il[0] === A.il && A.ilce === x[0], '', () => haritaSec(il[0], x[0])));
   }
   function bolgeSec(b) {
     aktifBolge = b;
@@ -296,8 +297,8 @@
     $('#bolge-satir').style.display = O.mod === 'br' ? '' : 'none';
     $('#hud-il').textContent = O.tamAd + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
     $('#akis').innerHTML = '';
-    if (!dokunmatik) { UI.toast('Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
-    else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Paraşütle iniyorsun! Sol: hareket · Sağ: bakış' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
+    if (!dokunmatik) { UI.toast(O.mod === 'br' ? 'Uçaktasın: istediğin yerde Boşluk/E ile ATLA · ekrana tıklayıp fareyle bak' : 'Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
+    else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Uçaktasın: haritaya bak, istediğin yerde ATLA' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
   };
   UI.anaMenu = function () {
     O.durum = 'menu'; O.oyuncu = null; O.bolge = null; SES.motor(null); SES.muzikAyarla('lobi');
@@ -324,7 +325,7 @@
   };
   UI.istem = function (m) {
     const d = $('#istem');
-    if (m !== UI._istem) { UI._istem = m; d.textContent = m ? (dokunmatik ? m : '[E] ' + m) : ''; d.style.display = m && !(dokunmatik && m.startsWith('İN')) ? 'block' : 'none'; }
+    if (m !== UI._istem) { UI._istem = m; d.textContent = m ? (dokunmatik ? m : '[E] ' + m) : ''; d.style.display = m && !(dokunmatik && (m.startsWith('İN') || m === 'ATLA')) ? 'block' : 'none'; }
   };
   UI.isabet = function (kafa) {
     const d = $('#isabet'); d.className = kafa ? 'gor kafa' : 'gor';
@@ -447,6 +448,8 @@
       g.strokeStyle = '#3b8cff'; g.beginPath(); g.arc(Z.cx * k, Z.cz * k, Z.R * k, 0, 7); g.stroke();
       if (Z.durum === 'bekle') { g.strokeStyle = '#fff'; g.beginPath(); g.arc(Z.hx * k, Z.hz * k, Z.hR * k, 0, 7); g.stroke(); }
     }
+    const U = O.ucak;
+    if (U && O.oyuncu.ucakta) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * olcek; g.setLineDash([6 * olcek, 4 * olcek]); g.beginPath(); g.moveTo(U.x0 * k, U.z0 * k); g.lineTo(U.x1 * k, U.z1 * k); g.stroke(); g.setLineDash([]); }
     for (const a of O.araclar || []) { g.fillStyle = a.surucu ? '#ffd24a' : '#d9d9d9'; g.fillRect(a.x * k - 2.5 * olcek, a.z * k - 2.5 * olcek, 5 * olcek, 5 * olcek); }
     if (O.ikmal) { g.fillStyle = '#c8102e'; g.fillRect(O.ikmal.x * k - 4 * olcek, O.ikmal.z * k - 4 * olcek, 8 * olcek, 8 * olcek); }
     for (const b of O.botlar) if (b.canli && b.takim === p.takim) { g.fillStyle = '#29d3ff'; g.beginPath(); g.arc(b.x * k, b.z * k, 3.5 * olcek, 0, 7); g.fill(); }
@@ -504,12 +507,15 @@
       $('#bolge-yazi').classList.toggle('uyari', Z.disarida(p.x, p.z));
     }
     const surus = !!p.arac;
+    $('#dokunmatik').classList.toggle('ucak', !!p.ucakta);
     $('#dokunmatik').classList.toggle('surus', surus);
     $('#dokunmatik').classList.toggle('heli', surus && p.arac.tur === 'helikopter');
-    $('#nisangah').style.visibility = surus ? 'hidden' : '';
+    $('#nisangah').style.visibility = surus || p.ucakta ? 'hidden' : '';
     if (surus) { $('#silah-ad').textContent = ({ tekne: '⛵ ', motosiklet: '🏍 ', helikopter: '🚁 ', kamyon: '🚚 ', arazi: '🚙 ' }[p.arac.tur] || '🚗 ') + BB.ARAC[p.arac.tur].ad + (p.arac.tur === 'helikopter' ? ' · ' + Math.round(p.arac.y - O.zeminAlti(p.arac.x, p.arac.y, p.arac.z)) + ' m' : ''); $('#mermi').textContent = Math.round(Math.abs(p.arac.hiz) * 3.6) + ' km/sa · ⛽' + Math.round(p.arac.yakit) + '% · 🔧' + Math.max(0, Math.round(p.arac.hp / BB.ARAC[p.arac.tur].hp * 100)) + '%'; }
+    else if (p.ucakta) $('#silah-ad').textContent = '✈ Uçaktasın — istediğin yerde ATLA';
     else $('#silah-ad').textContent = p.mod === 'insa' ? '⛏ İnşa: ' + BB.BLOK[p.secBlok][0] : w ? W.ad : 'Silah yok';
-    if (!surus) $('#mermi').textContent = p.mod === 'insa' ? (p.sinirsiz ? '∞' : (p.bloklar[p.secBlok] || 0) + ' blok') : w ? (p.dolum ? 'Dolduruluyor…' : w.icinde + ' / ' + p.mermi[W.mermi]) : '';
+    if (p.ucakta) $('#mermi').textContent = Math.round((1 - O.ucak.t) * O.ucak.sure) + ' sn';
+    else if (!surus) $('#mermi').textContent = p.mod === 'insa' ? (p.sinirsiz ? '∞' : (p.bloklar[p.secBlok] || 0) + ' blok') : w ? (p.dolum ? 'Dolduruluyor…' : w.icinde + ' / ' + p.mermi[W.mermi]) : '';
     $('#slotlar').innerHTML = p.silahlar.map((s, i) => '<span class="' + (i === p.aktif && p.mod === 'silah' ? 'secili' : '') + '">' + (i + 1) + ' ' + (s ? BB.SILAHLAR[s.k].ad : '—') + '</span>').join('') +
       '<span>💣' + p.bomba + '</span><span>✚' + p.ilkyardim + '</span><span>🩹' + p.sargi + '</span>' + (p.benzin ? '<span>⛽' + p.benzin + '</span>' : '');
     const ted = $('#tedavi');
@@ -522,7 +528,7 @@
     $('#dusmus-ipucu').style.display = p.dusmus ? 'block' : 'none';
     if (dokunmatik) {
       $('[data-b="ates"]').textContent = $('[data-b="ates2"]').textContent = p.mod === 'insa' ? '⛏' : '🔥';
-      $('[data-b="al"]').textContent = surus ? 'İN' : UI._istem && UI._istem.startsWith('BİN') ? 'BİN' : 'AL';
+      $('[data-b="al"]').textContent = p.ucakta ? 'ATLA' : surus ? 'İN' : UI._istem && UI._istem.startsWith('BİN') ? 'BİN' : 'AL';
       $('[data-b="sarjor"]').textContent = surus ? '⛽' : 'R';
       $('[data-b="zipla"]').textContent = surus ? (p.arac.tur === 'helikopter' ? '⬆' : '⏹') : '⤒';
       $('[data-b="koy"]').style.display = p.mod === 'insa' ? '' : 'none';

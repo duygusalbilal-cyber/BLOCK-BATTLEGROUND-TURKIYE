@@ -59,7 +59,7 @@ with sync_playwright() as p:
         sayfa.screenshot(path=os.path.join(CIKTI, ad + '_inis.png'))
         # oyuncuyu yere indir ve ileri yürüt, ateş et
         sayfa.evaluate('''() => { const p = BB.O.oyuncu; const D = BB.O.dunya;
-          p.parasut = false; p.y = D.ust[Math.floor(p.z) * D.S + Math.floor(p.x)] + 1.2; p.kamY = p.y + 1.6;
+          p.parasut = false; p.ucakta = false; p.y = D.ust[Math.floor(p.z) * D.S + Math.floor(p.x)] + 1.2; p.kamY = p.y + 1.6;
           p.silahlar[0] = { k: 'M416', icinde: 30 }; p.mermi['5.56'] = 90; p.pitch = -0.15; }''')
         sayfa.keyboard.down('KeyW'); sayfa.wait_for_timeout(1500); sayfa.keyboard.up('KeyW')
         sayfa.evaluate('BB.Girdi.ates = true'); sayfa.wait_for_timeout(600); sayfa.evaluate('BB.Girdi.ates = false')
@@ -85,7 +85,7 @@ with sync_playwright() as p:
     arac = sayfa.evaluate('''() => { const O = BB.O, p = O.oyuncu, G = BB.Girdi, sonuc = {};
       O.oyuncu.hp = 1e9;
       for (const a of O.araclar.slice()) { if (sonuc[a.tur]) continue;
-        p.arac = null; p.x = a.x + 1; p.z = a.z; p.y = a.y; G.alIstek = true; O.guncelle(1 / 60);
+        p.arac = null; p.ucakta = false; p.x = a.x + 1; p.z = a.z; p.y = a.y; G.alIstek = true; O.guncelle(1 / 60);
         if (!p.arac) { sonuc[a.tur] = 'binilemedi'; continue; }
         G.joyY = 1; if (a.tur === 'helikopter') G.zipla = true;
         const x0 = a.x, z0 = a.z, y0 = a.y; for (let i = 0; i < 120; i++) O.guncelle(1 / 60);
@@ -98,9 +98,9 @@ with sync_playwright() as p:
     # 2 dakikalık hızlandırılmış BR simülasyonu (çökme kontrolü)
     sayfa.evaluate('BB.O.baslat(6, "br", 2)')
     sayfa.wait_for_function('BB.O.durum === "oyun"', timeout=60000)
-    sim = sayfa.evaluate('''() => { const O = BB.O; O.oyuncu.hp = 1e9; for (let i = 0; i < 60 * 240 && !O.bitti; i++) { O.guncelle(1 / 60); if (i % 30 === 0) O.botSurucuSayisi = Math.max(O.botSurucuSayisi || 0, O.botlar.filter(b => b.arac).length); }
-      return { sure: Math.round(O.zaman), canli: O.herkes.filter(o => o.canli).length, faz: O.bolge.faz, bitti: O.bitti, ikmal: !!O.ikmal, botSurucu: O.botSurucuSayisi || 0 }; }''')
-    print('Ankara 240 sn simülasyon:', sim)
+    sim = sayfa.evaluate('''() => { const O = BB.O; O.oyuncu.hp = 1e9; const t0 = performance.now(); for (let i = 0; i < 30 * 1500 && !O.bitti; i++) { O.guncelle(1 / 30); if (i % 30 === 0) O.botSurucuSayisi = Math.max(O.botSurucuSayisi || 0, O.botlar.filter(b => b.arac).length); }
+      return { sure: Math.round(O.zaman), canli: O.herkes.filter(o => o.canli).length, faz: O.bolge.faz, bitti: O.bitti, ikmal: !!O.ikmal, botSurucu: O.botSurucuSayisi || 0, oyuncu: O.herkes.length, harita: O.dunya.S, gercekSn: Math.round((performance.now() - t0) / 1000) }; }''')
+    print('Ankara (büyük harita) maç simülasyonu simülasyon:', sim)
     sayfa.wait_for_timeout(2000)
     sayfa.screenshot(path=os.path.join(CIKTI, '6_ankara.png'))
 
