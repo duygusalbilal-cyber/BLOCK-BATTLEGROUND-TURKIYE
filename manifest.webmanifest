@@ -1,0 +1,11 @@
+{
+  "name": "Block Battleground: Türkiye",
+  "short_name": "BB Türkiye",
+  "lang": "tr",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1528",
+  "theme_color": "#0b1528",
+  "icons": [{ "src": "simge.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,93 @@
+# Geliştirme Durumu — v0.1
+
+Proje belgesinin 15. maddesi gereği: **hiçbir özellik çalışıyormuş gibi gösterilmez.** Aşağıdaki tablo bu sürümde gerçekte neyin olduğunu gösterir.
+
+Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
+
+## 1. Grafik ve motor
+| Özellik | Durum | Not |
+|---|---|---|
+| Gerçek zamanlı 3B motor | ✅ | Bağımlılıksız WebGL 1; telefonda ve bilgisayarda tarayıcıda çalışır |
+| Blok dünyası | ✅ | 160×160×64 blok harita, 16×16 parçalara bölünmüş ağ |
+| Dokular | ⚠️ | 29 blok türü için prosedürel 16 px dokular; yüksek çözünürlüklü doku yok |
+| Işıklandırma / gölge | ⚠️ | Köşe gölgelendirmesi (ambient occlusion) ve yüz bazlı ışık var; gerçek zamanlı gölge haritası yok |
+| Su, ateş, duman, sis, patlama | ⚠️ | Saydam su, parçacıklı patlama/duman, mesafe sisi; yansıma ve dalga yok |
+| Dinamik hava | ✅ | Bölgeye göre yağmur, sis, kar, toz; zamanla açılıp kapanır |
+| Gece-gündüz döngüsü | ✅ | 8 dakikalık döngü |
+| Karakter / silah animasyonu | ⚠️ | Bloklu asker modeli: yürüme, yere düşme, paraşüt, selam/halay/zeybek; birinci şahıs silahta geri tepme ve şarjör animasyonu. İskelet animasyonu yok |
+| AAA kalite modeller | ❌ | Bu aşamada bilinçli olarak blok estetik kullanıldı |
+
+## 2. Performans
+| Özellik | Durum | Not |
+|---|---|---|
+| 30/45/60/90/120 FPS | ✅ | Ekranın ölçülen yenileme hızını aşan seçenek kapalıdır; sayaç ölçülen gerçek FPS'i gösterir |
+| Donanım algılama | ⚠️ | Çekirdek sayısı, bellek (tarayıcı izin verirse) ve GPU adı okunur; iOS Safari GPU modelini gizler |
+| Dinamik çözünürlük | ✅ | FPS düşünce %50'ye kadar iner, toparlanınca yükselir |
+| Isınma kontrolü | ⚠️ | Tarayıcı sıcaklık okuyamaz; uzun süreli FPS düşüşünde görüş mesafesi otomatik azaltılır |
+| Görüş konisi + mesafe ayıklama | ✅ | |
+| LOD, texture streaming, çok çekirdek | ❌ | Harita boyutu bunlara henüz ihtiyaç duymuyor; Web Worker ile üretim yol haritasında |
+
+## 3–4, 13. Türkçe ve seslendirme
+| Özellik | Durum | Not |
+|---|---|---|
+| Tamamen Türkçe arayüz | ✅ | Menü, lobi, envanter, harita, ayarlar, eğitim, maç sonucu |
+| Sesli bildirimler | ⚠️ | Tüm bildirim metinleri olaylara bağlı ve çalışıyor; ses, cihazın **Türkçe konuşma sentezi** ile üretilir. **Profesyonel ses kaydı yoktur.** Cihazda Türkçe ses yoksa bildirim yazılı gösterilir |
+| Kadın/erkek ses | ⚠️ | Cihazda ilgili ses varsa o seçilir, yoksa perde ayarıyla ayrıştırılır |
+| Hızlı mesaj | ✅ | 23 mesaj; İkili/Takım modunda bot arkadaşlar komutlara uyar ve yanıt verir |
+| Silah/çevre efektleri | ⚠️ | Web Audio ile sentezlenir; kayıtlı ses dosyası yok |
+
+## 5–7. Harita, kültür, etkinlikler
+| Özellik | Durum | Not |
+|---|---|---|
+| 81 il ayrı ayrı tanımlı | ✅ | Her ilin plakası, bölgesi, özellik listesi ve tanımı var |
+| 81 ilin tamamı oynanabilir | ✅ | Her il seçildiğinde kendi haritası üretilir; 81 haritanın birbirinden farklı olduğu testle doğrulanır |
+| Gerçek coğrafyadan esinlenme | ⚠️ | Boğaz, göl, kanyon, peribacası, traverten, çay terası, kale gibi öğeler var; şehirlerin gerçek sokak planı ya da ölçekli arazisi değil |
+| Gizli alanlar | ✅ | Her haritada çini döşeli gizli oda ve nadir sandık |
+| Bölgesel mimari | ✅ | 7 yapı stili + han/çarşı (kurşun kubbe, çini bant), kale, antik kent, liman, fabrika |
+| Bölgesel hava ve senaryo | ⚠️ | Her bölgenin kendi havası ve senaryo açıklaması var; mevsim döngüsü yok |
+| Keşif modu | ⚠️ | Serbest İnşa modu keşif için de kullanılır; ayrı görev sistemi yok |
+| Türkçe tabelalar | ⚠️ | Haritada yer adları Türkçe etiketlenir; 3B dünya içinde yazılı tabela yok |
+| Özgün müzik | ❌ | |
+| 23 Nisan / 19 Mayıs / 30 Ağustos / 29 Ekim | ✅ | Tarihe göre otomatik etkinlik bandı ve kıyafet |
+| Ramazan ve bayramlar | ✅ | Hicri takvim tarayıcıdan hesaplanır (Ümmü'l-Kurâ); Diyanet takviminden bir gün farklı olabilir |
+| Şehir temalı sezonlar, görev koleksiyonları | ❌ | |
+
+## 8. Lobi
+| Özellik | Durum | Not |
+|---|---|---|
+| 3B lobi, karakter döndürme, kıyafet | ✅ | 6 kıyafet (2'si etkinlikle açılır) |
+| Emote / dans | ✅ | Selam, halay, zeybek |
+| Profil ve istatistik | ✅ | Cihazda yerel olarak saklanır |
+| Arkadaş davet, takım kurma, hazır ol | ❌ | Sunucu gerektirir |
+
+## 9–10. Savaş ve inşa
+| Özellik | Durum | Not |
+|---|---|---|
+| 10 silah, geri tepme, sapma, şarjör, dürbün | ✅ | Keskin nişancı tüfeklerinde dürbün görünümü |
+| Kafa vuruşu, mesafe düşüşü, zırh | ✅ | |
+| Silah kaplaması / geliştirme / eklenti | ❌ | |
+| Araçlar | ❌ | Otomobil, motosiklet, kamyon, tekne, helikopter yok |
+| Blok kırma/koyma, kaynak, üretim, sandık | ✅ | 6 üretim tarifi |
+| Yapı hasarı | ✅ | El bombası blokları yıkar, mermi camı kırar |
+
+## 11–12, 14. Çevrimiçi, mağaza, altyapı
+| Özellik | Durum | Not |
+|---|---|---|
+| Solo / İkili / Takım | ✅ | **Botlarla, çevrimdışı** |
+| Güvenli bölge, ikmal, canlandırma | ✅ | |
+| 100 oyunculu gerçek çok oyunculu | ❌ | Maç başına 24 katılımcı (1 oyuncu + 23 bot) |
+| Eşleştirme, özel oda, arkadaş, klan, sesli sohbet | ❌ | |
+| Hile önleme, sunucu doğrulama, liderlik tablosu | ❌ | |
+| Hesap sistemi, veritabanı | ❌ | Yalnızca tarayıcıda yerel kayıt |
+| Mağaza, jeton, sandık, Battle Pass, ödeme | ❌ | |
+| Android / iOS | ⚠️ | Tarayıcıdan ve “Ana ekrana ekle” ile tam ekran; mağaza uygulaması paketi yok |
+| Dokunmatik + klavye/fare | ✅ | |
+| Otomatik test | ✅ | `test/duman_testi.py` |
+
+## Yol haritası (önerilen sıra)
+1. **Varlık kalitesi:** Kayıtlı profesyonel Türkçe ses dosyaları (`assets/ses/erkek|kadin/<anahtar>.ogg` olarak bağlanacak şekilde `ses.js` genişletilecek), özgün müzik, yüksek çözünürlüklü doku paketi.
+2. **Araçlar:** Önce otomobil ve tekne; sürüş fiziği, binme/inme.
+3. **Büyük haritalar:** Web Worker ile parça üretimi, parça akışı (streaming), LOD; 512×512 ve üzeri haritalar.
+4. **Çevrimiçi:** Yetkili (authoritative) oyun sunucusu (ör. Node.js + WebSocket), eşleştirme, hesap ve veritabanı, sunucu taraflı vuruş doğrulama.
+5. **Ekonomi:** Kozmetik mağaza ve Battle Pass — yalnızca sunucu ve güvenli hesap altyapısından sonra.
+6. **Motor geçişi (isteğe bağlı):** AAA hedefi için Unity veya Unreal'a taşıma; harita üretim kuralları ve 81 il verisi doğrudan aktarılabilir.

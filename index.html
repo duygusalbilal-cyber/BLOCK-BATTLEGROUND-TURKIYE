@@ -1,1 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1528">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Block Battleground: Türkiye — Türkiye'nin 81 ilinde geçen blok tabanlı hayatta kalma ve Battle Royale oyunu (erken prototip).">
+<title>Block Battleground: Türkiye</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<canvas id="oyun"></canvas>
 
+<div id="acilis"><h1>BLOCK BATTLEGROUND<span>TÜRKİYE</span></h1><p>Cihaz algılanıyor…</p></div>
+
+<!-- ANA MENÜ / LOBİ -->
+<div id="ekran-ana" class="ekran gizli">
+  <header class="logo"><h1>BLOCK BATTLEGROUND<span>TÜRKİYE</span></h1><p><b id="il-sayisi">81</b> il · 7 bölge · blok tabanlı Battle Royale</p></header>
+  <div id="etkinlik-bant"></div>
+  <nav class="ana-menu">
+    <div id="harita-kart" class="harita-kart" role="button" tabindex="0"></div>
+    <div class="secim"><button data-mod="br">Battle Royale</button><button data-mod="insa">Serbest İnşa</button></div>
+    <div class="secim" id="takim-secim"><button data-takim="1">Solo</button><button data-takim="2">İkili</button><button data-takim="4">Takım</button></div>
+    <button id="btn-oyna" class="buyuk">OYNA</button>
+    <div class="ikili"><button id="btn-harita">Harita Seç</button><button id="btn-ayarlar">Ayarlar</button></div>
+    <div class="ikili"><button id="btn-nasil">Nasıl Oynanır</button><button id="btn-durum">Geliştirme Durumu</button></div>
+  </nav>
+  <aside class="karakter-panel">
+    <div id="profil" class="profil"></div>
+    <div class="kiyafet"><button id="kiyafet-sol">◀</button><span id="kiyafet-ad"></span><button id="kiyafet-sag">▶</button></div>
+    <div class="emote"><button data-emote="selam">Selam ver</button><button data-emote="halay">Halay</button><button data-emote="zeybek">Zeybek</button></div>
+    <p class="not">Karakteri sürükleyerek döndür</p>
+  </aside>
+</div>
+
+<!-- HARİTA SEÇİMİ -->
+<div id="ekran-harita" class="ekran gizli sayfa">
+  <div class="ust"><button class="geri">◀ Geri</button><h2>Harita Seç — 81 İl</h2></div>
+  <div id="bolge-sekme" class="sekme"></div>
+  <p id="bolge-senaryo" class="not"></p>
+  <div id="il-liste" class="il-liste"></div>
+</div>
+
+<!-- AYARLAR -->
+<div id="ekran-ayarlar" class="ekran gizli sayfa">
+  <div class="ust"><button class="geri">◀ Geri</button><h2>Ayarlar</h2></div>
+  <div id="ayar-icerik" class="ayarlar"></div>
+</div>
+
+<!-- NASIL OYNANIR -->
+<div id="ekran-nasil" class="ekran gizli sayfa">
+  <div class="ust"><button class="geri">◀ Geri</button><h2>Nasıl Oynanır</h2></div>
+  <div class="metin">
+    <h3>Amaç</h3>
+    <p>Battle Royale modunda paraşütle haritaya inersin. Evlerden, sandıklardan ve gizli alanlardan silah, mermi, zırh ve ilk yardım topla. Mavi güvenli bölge zamanla daralır; dışında kalırsan can kaybedersin. Son kalan oyuncu ya da takım kazanır.</p>
+    <h3>Bilgisayar</h3>
+    <ul>
+      <li><b>W A S D</b> hareket · <b>Shift</b> koş · <b>Boşluk</b> zıpla / yüz</li>
+      <li><b>Sol tık</b> ateş et (inşa modunda blok kır, basılı tut) · <b>Sağ tık</b> nişan al (inşa modunda blok koy)</li>
+      <li><b>R</b> şarjör · <b>1 / 2</b> silah · <b>Tekerlek</b> silah ya da blok değiştir</li>
+      <li><b>B</b> silah / inşa modu · <b>G</b> el bombası · <b>H</b> tedavi · <b>E</b> al, sandık aç, canlandır</li>
+      <li><b>Tab</b> envanter ve üretim · <b>M</b> büyük harita · <b>T</b> hızlı mesaj · <b>P / Esc</b> duraklat</li>
+      <li>Serbest inşa modunda <b>F</b> uçuş, <b>Ctrl / C</b> alçal</li>
+    </ul>
+    <h3>Telefon</h3>
+    <ul>
+      <li>Ekranın sol tarafı: sanal kol ile hareket (sonuna kadar itince koşarsın)</li>
+      <li>Sağ taraf: parmağını kaydırarak bak. Ateş düğmesini basılı tutarken de nişanı kaydırabilirsin</li>
+      <li>⛏/▣ düğmesi silah ve inşa modu arasında geçiş yapar</li>
+    </ul>
+    <h3>İnşa ve hayatta kalma</h3>
+    <p>İnşa modunda blok kırarak kaynak toplar, siper ve üs kurarsın. Envanterdeki <b>Üretim</b> bölümünden kütükten tahta, taştan kesme taş, kumdan cam, topraktan kerpiç, yapraktan sargı bezi üretebilirsin. El bombaları blokları yıkar.</p>
+    <h3>Takım</h3>
+    <p>İkili ve Takım modlarında takım arkadaşların yapay zekâdır. Hızlı mesajla komut verebilirsin: <i>Buraya gelin, Bu bölgeyi savunun, Hedefe ilerleyin</i>. Canın biterse yere düşersin; arkadaşın gelip seni canlandırır. Sen de yere düşen arkadaşını E (telefonda AL) basılı tutarak canlandırabilirsin.</p>
+  </div>
+</div>
+
+<!-- GELİŞTİRME DURUMU -->
+<div id="ekran-durum" class="ekran gizli sayfa">
+  <div class="ust"><button class="geri">◀ Geri</button><h2>Geliştirme Durumu</h2></div>
+  <div class="metin">
+    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.1)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
+    <h3>✅ Çalışan</h3>
+    <ul>
+      <li>81 ilin tamamı seçilebilir ve oynanabilir; her il, bölge profili ve özelliklerine göre ayrı bir harita üretir</li>
+      <li>Blok kırma/koyma, kaynak toplama, üretim, sandıklar, el bombasıyla yapı hasarı</li>
+      <li>Battle Royale: paraşüt, ganimet, daralan bölge, ikmal paketi, 10 silah, zırh, ilk yardım</li>
+      <li>Yapay zekâ rakipler; İkili/Takım modunda bot takım arkadaşları, canlandırma, hızlı mesaj komutları</li>
+      <li>Türkçe arayüz ve cihazın Türkçe konuşma sentezi ile sesli bildirimler</li>
+      <li>FPS sınırı (30/45/60/90/120, ekranın desteklediği kadar), dinamik çözünürlük, kalite önerisi</li>
+      <li>Gece-gündüz döngüsü, bölgesel hava (yağmur, sis, kar, toz), parçacık efektleri</li>
+      <li>Dokunmatik kontroller ve klavye/fare</li>
+    </ul>
+    <h3>⚠️ Kısmi</h3>
+    <ul>
+      <li>Sesler: profesyonel kayıt yok; cihazın konuşma sentezi kullanılıyor</li>
+      <li>Grafik: köşe gölgelendirmesi var; gerçek zamanlı gölge, yansımalı su, dokulu karakter yok</li>
+      <li>Haritalar 160×160 blok; şehirlerin gerçek yerleşim planı değil, coğrafyadan esinlenen üretimdir</li>
+    </ul>
+    <h3>❌ Henüz yok</h3>
+    <ul>
+      <li>Gerçek çok oyunculu sunucu, eşleştirme, hesap, arkadaş, klan, sesli sohbet, hile önleme</li>
+      <li>Mağaza, jeton, Battle Pass, ödeme altyapısı</li>
+      <li>Araçlar (otomobil, motosiklet, tekne, helikopter)</li>
+      <li>Yerel Android/iOS uygulama paketleri (tarayıcıdan ve ana ekrana ekleyerek oynanır)</li>
+    </ul>
+  </div>
+</div>
+
+<!-- YÜKLENİYOR -->
+<div id="ekran-yukleniyor" class="ekran gizli"><div class="yukleme"><div class="donen"></div><p id="yukleme-yazi"></p></div></div>
+
+<!-- HUD -->
+<div id="hud" class="gizli">
+  <div id="ust-sol"><div id="hud-il"></div><div id="kalan"></div><div id="oldurme"></div><div id="bolge-satir"><span id="bolge-yazi"></span></div></div>
+  <canvas id="pusula" width="320" height="36"></canvas>
+  <canvas id="mini-harita" width="150" height="150"></canvas>
+  <div id="fps"></div>
+  <div id="akis"></div>
+  <div id="bildirim"></div>
+  <div id="nisangah"></div>
+  <div id="isabet"></div>
+  <div id="kazma"></div>
+  <div id="hasar-yon"></div>
+  <div id="durbun"></div>
+  <div id="istem"></div>
+  <div id="parasut-ipucu">🪂 Paraşütle iniyorsun — yönlendirmek için hareket et</div>
+  <div id="dusmus-ipucu">Yere düştün! Takım arkadaşın seni canlandırana kadar dayan.</div>
+  <div id="alt">
+    <div id="tedavi"><i></i></div>
+    <div id="silah-satir"><span id="silah-ad"></span><span id="mermi"></span></div>
+    <div id="slotlar"></div>
+    <div id="can-kutu"><div id="can"></div><span id="zirh"></span></div>
+  </div>
+</div>
+
+<!-- DOKUNMATİK -->
+<div id="dokunmatik" class="gizli">
+  <div id="joy"><div id="joy-top"></div></div>
+  <div class="ust-dugmeler"><button data-b="envanter">🎒</button><button data-b="harita">🗺</button><button data-b="mesaj">💬</button><button data-b="duraklat">⏸</button></div>
+  <button data-b="ates" class="d-ates">🔥</button>
+  <button data-b="nisan" class="d-nisan">🎯</button>
+  <button data-b="zipla" class="d-zipla">⤒</button>
+  <button data-b="sarjor" class="d-sarjor">R</button>
+  <button data-b="mod" class="d-mod">⛏/▣</button>
+  <button data-b="koy" class="d-koy">▣</button>
+  <button data-b="bomba" class="d-bomba">💣</button>
+  <button data-b="tedavi" class="d-tedavi">✚</button>
+  <button data-b="al" class="d-al">AL</button>
+  <button data-b="silah" class="d-silah">⇄</button>
+  <button data-b="kos" class="d-kos">🏃</button>
+</div>
+
+<div id="panel-envanter" class="panel gizli"></div>
+<div id="panel-mesaj" class="panel gizli"></div>
+<div id="panel-harita" class="panel gizli"></div>
+<div id="panel-duraklat" class="panel gizli orta"></div>
+<div id="panel-sonuc" class="panel gizli orta"></div>
+<div id="toast"></div>
+<div id="hata" class="gizli"></div>
+
+<script src="js/cekirdek.js"></script>
+<script src="js/veri/iller.js"></script>
+<script src="js/doku.js"></script>
+<script src="js/cizim.js"></script>
+<script src="js/dunya.js"></script>
+<script src="js/ses.js"></script>
+<script src="js/performans.js"></script>
+<script src="js/savas.js"></script>
+<script src="js/oyun.js"></script>
+<script src="js/arayuz.js"></script>
+<script src="js/ana.js"></script>
+</body>
+</html>

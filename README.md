@@ -1,0 +1,86 @@
+# BLOCK BATTLEGROUND: TÜRKİYE
+
+**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.1).
+
+Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
+
+> ⚠️ Bu bir **erken prototiptir**. Çevrimiçi çok oyunculu sistem, mağaza, Battle Pass ve araçlar henüz yoktur. Neyin çalışıp neyin çalışmadığı [`DURUM.md`](DURUM.md) dosyasında dürüstçe listelenmiştir.
+
+## Hızlı başlangıç
+
+Kurulum gerekmez; hiçbir dış kütüphane, görsel ya da ses dosyası kullanılmaz. Dokular, sesler ve haritalar kod tarafından üretilir.
+
+**GitHub Pages ile yayınlama (önerilen):**
+1. Bu klasördeki tüm dosyaları GitHub deposunun köküne yükle.
+2. Depoda **Settings → Pages → Build and deployment → Source: Deploy from a branch** seç, dal olarak `main` ve klasör olarak `/ (root)` seç.
+3. Birkaç dakika sonra oyun `https://KULLANICI_ADI.github.io/DEPO_ADI/` adresinde açılır. Telefonda bu adresi açıp “Ana ekrana ekle” diyerek tam ekran oynayabilirsin.
+
+**Bilgisayarda yerel çalıştırma:**
+```bash
+python3 -m http.server 8000
+# tarayıcıda: http://localhost:8000
+```
+(`index.html` dosyasına çift tıklamak da çoğu tarayıcıda çalışır.)
+
+## Kontroller
+
+| Bilgisayar | Eylem |
+|---|---|
+| W A S D · Shift · Boşluk | Hareket · Koş · Zıpla/Yüz |
+| Sol tık / Sağ tık | Ateş / Nişan (inşa modunda: Kır / Koy) |
+| R · 1 · 2 · Tekerlek | Şarjör · Silah seçimi · Silah/blok değiştir |
+| B · G · H · E | İnşa modu · El bombası · Tedavi · Al / Sandık aç / Canlandır |
+| Tab · M · T · P/Esc | Envanter ve üretim · Harita · Hızlı mesaj · Duraklat |
+| F · Ctrl/C | (Serbest İnşa) Uçuş · Alçal |
+
+Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki düğmeler.
+
+## Özellikler (v0.1)
+
+- **81 il, 7 bölge:** Her bölgenin kendi arazi profili, mimari stili (Karadeniz ahşap evleri, İç Anadolu kerpiç, Ege/Akdeniz badanalı evler, Güneydoğu Mardin taşı, Doğu kesme taş…), hava durumu ve oyun senaryosu var. 81 haritanın hepsi birbirinden farklıdır (otomatik testle doğrulanır).
+- **Şehre özgü alanlar:** Boğaz ve köprü (İstanbul, Çanakkale), peribacaları ve yeraltı şehri (Nevşehir, Niğde), travertenler (Denizli), çay terasları (Rize), Van Gölü, kaleler, antik kentler, han ve çarşı, liman, sanayi bölgesi, maden ocağı. Her haritada bir **gizli oda** bulunur.
+- **Battle Royale:** Paraşütle iniş, ganimet, 6 aşamada daralan güvenli bölge, ikmal paketi, 10 silah (AKM, M416, SCAR-L, AUG, AWM, Kar98K, M24, UZI, Vector, UMP45), yelek, kask, ilk yardım, el bombası. Solo, İkili ve Takım (4 kişi) modları.
+- **Yapay zekâ:** 23 bot rakip/takım arkadaşı; görüş hattı kontrolü, bölgeye göre hareket, yere düşen arkadaşı canlandırma, hızlı mesaj komutlarına uyma.
+- **Minecraft tarzı inşa:** Blok kırma/koyma, kaynak toplama, üretim tarifleri, sandıklar, el bombasıyla yıkılabilen yapılar. Ayrıca sınırsız bloklu **Serbest İnşa** modu.
+- **Türkçe sesli bildirimler:** “Düşman görüldü!”, “Güvenli bölge daralıyor!”, “Zafer bizim!” gibi 40'a yakın bildirim olaylara göre otomatik tetiklenir; hızlı mesaj paneli ile mikrofonsuz gönderilir. Kadın/erkek ses seçimi vardır. Sesler cihazın Türkçe konuşma sentezini kullanır.
+- **Performans:** Ekran yenileme hızını ölçer; 30/45/60/90/120 FPS seçeneklerinden yalnızca ekranın desteklediklerini açar. Donanım algılayıp kalite önerir, dinamik çözünürlük ve uzun oturumda otomatik dengeleme yapar. Görüş konisi ve mesafe ayıklama kullanır.
+- **Türk kültürü:** Millî bayramlar (23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim) ile Ramazan ve Kurban Bayramı tarihlerinde etkinlik kıyafetleri açılır; lobide halay ve zeybek hareketleri.
+
+## Proje yapısı
+
+```
+index.html            Giriş sayfası ve arayüz iskeleti
+css/stil.css          Arayüz stilleri (masaüstü + mobil)
+js/cekirdek.js        Matematik, gürültü, kayıt yardımcıları
+js/veri/iller.js      7 bölge, 81 il ve harita özellikleri
+js/doku.js            Prosedürel blok dokuları ve blok tanımları
+js/cizim.js           WebGL çizim katmanı
+js/dunya.js           Harita üretimi, blok ağı, ışın izleme
+js/savas.js           Silahlar, eşyalar, fizik, güvenli bölge, parçacıklar
+js/oyun.js            Oyun döngüsü, oyuncu, yapay zekâ, sahne çizimi
+js/ses.js             Ses efektleri ve Türkçe sesli bildirimler
+js/performans.js      FPS, yenileme hızı, dinamik çözünürlük
+js/arayuz.js          Menüler, HUD, dokunmatik kontroller, etkinlikler
+js/ana.js             Açılış
+test/duman_testi.py   Otomatik tarayıcı testi
+```
+
+## Test
+
+```bash
+pip install playwright && python3 -m playwright install chromium
+python3 test/duman_testi.py
+```
+Test; 81 haritanın hatasız ve birbirinden farklı üretildiğini, üç maç türünün başladığını, inşanın çalıştığını ve 4 dakikalık bir Battle Royale simülasyonunun çökmeden ilerlediğini kontrol eder, `test/cikti/` klasörüne ekran görüntüleri kaydeder.
+
+## Lisans
+
+MIT — ayrıntılar için `LICENSE`. Silah adları yalnızca tanımlayıcı olarak kullanılmıştır.
+
+## Ekran görüntüleri
+
+| Lobi | Nevşehir — peribacaları |
+|---|---|
+| ![Lobi](ekran-goruntuleri/lobi.png) | ![Nevşehir](ekran-goruntuleri/nevsehir.png) |
+| **Ankara** | **Telefon (Trabzon)** |
+| ![Ankara](ekran-goruntuleri/ankara.png) | ![Mobil](ekran-goruntuleri/mobil.png) |
