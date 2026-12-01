@@ -74,6 +74,20 @@ with sync_playwright() as p:
     print('İnşa testi:', r)
     sayfa.screenshot(path=os.path.join(CIKTI, '5_insa.png'))
 
+    # Araçlar: her türü sür
+    arac = sayfa.evaluate('''() => { const O = BB.O, p = O.oyuncu, G = BB.Girdi, sonuc = {};
+      O.oyuncu.hp = 1e9;
+      for (const a of O.araclar.slice()) { if (sonuc[a.tur]) continue;
+        p.arac = null; p.x = a.x + 1; p.z = a.z; p.y = a.y; G.alIstek = true; O.guncelle(1 / 60);
+        if (!p.arac) { sonuc[a.tur] = 'binilemedi'; continue; }
+        G.joyY = 1; if (a.tur === 'helikopter') G.zipla = true;
+        const x0 = a.x, z0 = a.z, y0 = a.y; for (let i = 0; i < 120; i++) O.guncelle(1 / 60);
+        G.joyY = 0; G.zipla = false;
+        sonuc[a.tur] = { yol: +Math.hypot(a.x - x0, a.z - z0).toFixed(1), yukseklik: +(a.y - y0).toFixed(1) };
+        G.alIstek = true; O.guncelle(1 / 60); }
+      return sonuc; }''')
+    print('Araç testi:', arac)
+
     # 2 dakikalık hızlandırılmış BR simülasyonu (çökme kontrolü)
     sayfa.evaluate('BB.O.baslat(6, "br", 2)')
     sayfa.wait_for_function('BB.O.durum === "oyun"', timeout=60000)

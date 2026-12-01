@@ -1,4 +1,4 @@
-# Geliştirme Durumu — v0.1
+# Geliştirme Durumu — v0.3
 
 Proje belgesinin 15. maddesi gereği: **hiçbir özellik çalışıyormuş gibi gösterilmez.** Aşağıdaki tablo bu sürümde gerçekte neyin olduğunu gösterir.
 
@@ -47,7 +47,7 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | Bölgesel hava ve senaryo | ⚠️ | Her bölgenin kendi havası ve senaryo açıklaması var; mevsim döngüsü yok |
 | Keşif modu | ⚠️ | Serbest İnşa modu keşif için de kullanılır; ayrı görev sistemi yok |
 | Türkçe tabelalar | ⚠️ | Haritada yer adları Türkçe etiketlenir; 3B dünya içinde yazılı tabela yok |
-| Özgün müzik | ❌ | |
+| Özgün müzik | ⚠️ | Hicaz makamından esinlenen, darbuka ritimli prosedürel müzik (Web Audio). Kayıtlı stüdyo müziği değil |
 | 23 Nisan / 19 Mayıs / 30 Ağustos / 29 Ekim | ✅ | Tarihe göre otomatik etkinlik bandı ve kıyafet |
 | Ramazan ve bayramlar | ✅ | Hicri takvim tarayıcıdan hesaplanır (Ümmü'l-Kurâ); Diyanet takviminden bir gün farklı olabilir |
 | Şehir temalı sezonlar, görev koleksiyonları | ❌ | |
@@ -65,8 +65,8 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 |---|---|---|
 | 10 silah, geri tepme, sapma, şarjör, dürbün | ✅ | Keskin nişancı tüfeklerinde dürbün görünümü |
 | Kafa vuruşu, mesafe düşüşü, zırh | ✅ | |
-| Silah kaplaması / geliştirme / eklenti | ❌ | |
-| Araçlar | ❌ | Otomobil, motosiklet, kamyon, tekne, helikopter yok |
+| Silah kaplaması / eklenti | ✅ | 9 kaplama; 5 eklenti (kırmızı nokta, 4x dürbün, susturucu, uzatılmış şarjör, dipçik) gerçekten silah özelliklerini değiştirir |
+| Araçlar | ✅ | Otomobil (sarı taksi dahil), motosiklet, arazi aracı, kamyon, tekne ve helikopter (her haritada pist). Ezme hasarı, araç patlaması, yakıt ve benzin bidonu, motor sesi, üçüncü şahıs kamera. Botlar araç kullanmıyor; yolcu koltuğu yok |
 | Blok kırma/koyma, kaynak, üretim, sandık | ✅ | 6 üretim tarifi |
 | Yapı hasarı | ✅ | El bombası blokları yıkar, mermi camı kırar |
 
@@ -77,17 +77,20 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | Güvenli bölge, ikmal, canlandırma | ✅ | |
 | 100 oyunculu gerçek çok oyunculu | ❌ | Maç başına 24 katılımcı (1 oyuncu + 23 bot) |
 | Eşleştirme, özel oda, arkadaş, klan, sesli sohbet | ❌ | |
-| Hile önleme, sunucu doğrulama, liderlik tablosu | ❌ | |
+| Hile önleme, sunucu doğrulama, çevrimiçi liderlik | ❌ | Kişisel rekor tablosu var (yerel) |
 | Hesap sistemi, veritabanı | ❌ | Yalnızca tarayıcıda yerel kayıt |
-| Mağaza, jeton, sandık, Battle Pass, ödeme | ❌ | |
+| Mağaza, jeton, sandık, Battle Pass | ✅ | Çevrimdışı ve cihazda saklanır: jeton oynayarak kazanılır; kıyafet/kaplama mağazası, Kervan Sandığı (ihtimaller gösterilir), 30 seviyeli ücretsiz + premium Pass |
+| Günlük / haftalık görevler | ✅ | Her gün 3, her hafta 3 görev; maç sonunda ilerler |
+| Dereceli | ✅ | Bronz'dan Fatih'e 6 lig, RP sistemi; dereceli modda botlar daha isabetli (yerel, sunucusuz) |
+| Gerçek parayla ödeme | ❌ | Ödeme şirketi ve şirket hesabı gerektirir |
 | Android / iOS | ⚠️ | Tarayıcıdan ve “Ana ekrana ekle” ile tam ekran; mağaza uygulaması paketi yok |
 | Dokunmatik + klavye/fare | ✅ | |
 | Otomatik test | ✅ | `test/duman_testi.py` |
 
 ## Yol haritası (önerilen sıra)
 1. **Varlık kalitesi:** Kayıtlı profesyonel Türkçe ses dosyaları (`assets/ses/erkek|kadin/<anahtar>.ogg` olarak bağlanacak şekilde `ses.js` genişletilecek), özgün müzik, yüksek çözünürlüklü doku paketi.
-2. **Araçlar:** Önce otomobil ve tekne; sürüş fiziği, binme/inme.
+2. **Araçlar:** Yolcu koltuğu, botların araç kullanması.
 3. **Büyük haritalar:** Web Worker ile parça üretimi, parça akışı (streaming), LOD; 512×512 ve üzeri haritalar.
 4. **Çevrimiçi:** Yetkili (authoritative) oyun sunucusu (ör. Node.js + WebSocket), eşleştirme, hesap ve veritabanı, sunucu taraflı vuruş doğrulama.
-5. **Ekonomi:** Kozmetik mağaza ve Battle Pass — yalnızca sunucu ve güvenli hesap altyapısından sonra.
+5. **Gerçek ödeme:** Mağaza ve Battle Pass hazır; gerçek para için önce sunucu, hesap ve ödeme şirketi entegrasyonu gerekir.
 6. **Motor geçişi (isteğe bağlı):** AAA hedefi için Unity veya Unreal'a taşıma; harita üretim kuralları ve 81 il verisi doğrudan aktarılabilir.

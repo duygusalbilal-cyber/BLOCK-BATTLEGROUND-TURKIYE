@@ -1,6 +1,6 @@
 # BLOCK BATTLEGROUND: TÜRKİYE
 
-**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.1).
+**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.3).
 
 Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
 
@@ -10,7 +10,9 @@ Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, 
 
 Kurulum gerekmez; hiçbir dış kütüphane, görsel ya da ses dosyası kullanılmaz. Dokular, sesler ve haritalar kod tarafından üretilir.
 
-**GitHub Pages ile yayınlama (önerilen):**
+**En kolay yol (telefondan yükleme):** `index.html` dosyası tek başına yeterlidir; bütün kodlar içine gömülüdür. Depoya yalnızca onu yükleyip GitHub Pages'i açman yeter.
+
+**GitHub Pages ile yayınlama:**
 1. Bu klasördeki tüm dosyaları GitHub deposunun köküne yükle.
 2. Depoda **Settings → Pages → Build and deployment → Source: Deploy from a branch** seç, dal olarak `main` ve klasör olarak `/ (root)` seç.
 3. Birkaç dakika sonra oyun `https://KULLANICI_ADI.github.io/DEPO_ADI/` adresinde açılır. Telefonda bu adresi açıp “Ana ekrana ekle” diyerek tam ekran oynayabilirsin.
@@ -32,15 +34,20 @@ python3 -m http.server 8000
 | B · G · H · E | İnşa modu · El bombası · Tedavi · Al / Sandık aç / Canlandır |
 | Tab · M · T · P/Esc | Envanter ve üretim · Harita · Hızlı mesaj · Duraklat |
 | F · Ctrl/C | (Serbest İnşa) Uçuş · Alçal |
+| E · Boşluk | Araca bin/in · Fren (helikopterde yüksel, Shift/C alçal) |
 
 Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki düğmeler.
 
-## Özellikler (v0.1)
+## Özellikler (v0.3)
 
 - **81 il, 7 bölge:** Her bölgenin kendi arazi profili, mimari stili (Karadeniz ahşap evleri, İç Anadolu kerpiç, Ege/Akdeniz badanalı evler, Güneydoğu Mardin taşı, Doğu kesme taş…), hava durumu ve oyun senaryosu var. 81 haritanın hepsi birbirinden farklıdır (otomatik testle doğrulanır).
 - **Şehre özgü alanlar:** Boğaz ve köprü (İstanbul, Çanakkale), peribacaları ve yeraltı şehri (Nevşehir, Niğde), travertenler (Denizli), çay terasları (Rize), Van Gölü, kaleler, antik kentler, han ve çarşı, liman, sanayi bölgesi, maden ocağı. Her haritada bir **gizli oda** bulunur.
 - **Battle Royale:** Paraşütle iniş, ganimet, 6 aşamada daralan güvenli bölge, ikmal paketi, 10 silah (AKM, M416, SCAR-L, AUG, AWM, Kar98K, M24, UZI, Vector, UMP45), yelek, kask, ilk yardım, el bombası. Solo, İkili ve Takım (4 kişi) modları.
 - **Yapay zekâ:** 23 bot rakip/takım arkadaşı; görüş hattı kontrolü, bölgeye göre hareket, yere düşen arkadaşı canlandırma, hızlı mesaj komutlarına uyma.
+- **Araçlar:** Otomobil, motosiklet, arazi aracı, kamyon, tekne ve helikopter; yakıt ve benzin bidonu. Her haritada bir helikopter pisti var.
+- **İlerleme (çevrimdışı):** Jeton, mağaza, Kervan Sandığı, 30 seviyeli Battle Pass, günlük/haftalık görevler, dereceli lig (Bronz → Fatih), kişisel rekorlar. Gerçek parayla satın alma yoktur.
+- **Silah eklentileri ve kaplamaları:** Kırmızı nokta, 4x dürbün, susturucu, uzatılmış şarjör, dipçik; Nazar, Lale, Çini, Altın Varak gibi kaplamalar.
+- **Özgün müzik:** Hicaz makamından esinlenen, darbuka ritimli müzik; ayarlardan açılıp kısılabilir.
 - **Minecraft tarzı inşa:** Blok kırma/koyma, kaynak toplama, üretim tarifleri, sandıklar, el bombasıyla yıkılabilen yapılar. Ayrıca sınırsız bloklu **Serbest İnşa** modu.
 - **Türkçe sesli bildirimler:** “Düşman görüldü!”, “Güvenli bölge daralıyor!”, “Zafer bizim!” gibi 40'a yakın bildirim olaylara göre otomatik tetiklenir; hızlı mesaj paneli ile mikrofonsuz gönderilir. Kadın/erkek ses seçimi vardır. Sesler cihazın Türkçe konuşma sentezini kullanır.
 - **Performans:** Ekran yenileme hızını ölçer; 30/45/60/90/120 FPS seçeneklerinden yalnızca ekranın desteklediklerini açar. Donanım algılayıp kalite önerir, dinamik çözünürlük ve uzun oturumda otomatik dengeleme yapar. Görüş konisi ve mesafe ayıklama kullanır.
@@ -57,6 +64,7 @@ js/doku.js            Prosedürel blok dokuları ve blok tanımları
 js/cizim.js           WebGL çizim katmanı
 js/dunya.js           Harita üretimi, blok ağı, ışın izleme
 js/savas.js           Silahlar, eşyalar, fizik, güvenli bölge, parçacıklar
+js/ilerleme.js        Jeton, mağaza, Battle Pass, görevler, dereceli lig
 js/oyun.js            Oyun döngüsü, oyuncu, yapay zekâ, sahne çizimi
 js/ses.js             Ses efektleri ve Türkçe sesli bildirimler
 js/performans.js      FPS, yenileme hızı, dinamik çözünürlük

@@ -17,6 +17,26 @@
     M24: { ad: 'M24', sinif: 'keskin', tur: 'Keskin Nişancı', mermi: '7.62', hasar: 75, rpm: 42, sarjor: 5, dolum: 3.2, geri: 3.6, sapma: 0.002, menzil: 400, zum: 4, renk: '#3d4a2f' },
     AWM: { ad: 'AWM', sinif: 'keskin', tur: 'Keskin Nişancı', mermi: '.300', hasar: 105, rpm: 35, sarjor: 5, dolum: 4.0, geri: 4.5, sapma: 0.001, menzil: 500, zum: 6, renk: '#55602f' }
   };
+  // Silah eklentileri: yuva başına bir eklenti
+  BB.EKLENTILER = {
+    kirmizi: { ad: 'Kırmızı Nokta', yuva: 'nisan', uyum: ['tufek', 'smg'] },
+    durbun4: { ad: '4x Dürbün', yuva: 'nisan', uyum: ['tufek'] },
+    susturucu: { ad: 'Susturucu', yuva: 'namlu', uyum: ['tufek', 'smg', 'keskin'] },
+    sarjor: { ad: 'Uzatılmış Şarjör', yuva: 'sarjor', uyum: ['tufek', 'smg', 'keskin'] },
+    dipcik: { ad: 'Taktik Dipçik', yuva: 'dipcik', uyum: ['tufek', 'smg'] }
+  };
+  // Eklentilerle birlikte silahın güncel özellikleri
+  BB.silahOz = function (w) {
+    const W = BB.SILAHLAR[w.k];
+    if (!w.ek) return W;
+    const o = Object.assign({}, W), e = w.ek;
+    if (e.nisan === 'kirmizi') { o.zum = Math.max(o.zum, 1.8); o.sapma *= 0.8; }
+    if (e.nisan === 'durbun4') { o.zum = 4; o.sapma *= 0.7; }
+    if (e.namlu) { o.sessiz = true; o.geri *= 0.9; }
+    if (e.sarjor) { o.sarjor = Math.round(o.sarjor * 1.5); o.dolum *= 0.9; }
+    if (e.dipcik) o.geri *= 0.65;
+    return o;
+  };
   BB.MERMI_AD = { '5.56': '5.56 mm', '7.62': '7.62 mm', '9mm': '9 mm', '.45': '.45 ACP', '.300': '.300 Magnum' };
   const NADIR = [
     ['UZI', 'UMP45', 'Vector', 'M416', 'AKM'],
@@ -42,7 +62,7 @@
       this.hp = 100; this.yelek = 0; this.kask = 0; this.canli = true; this.dusmus = false; this.kanama = 100;
       this.oldurme = 0; this.hasarVerilen = 0; this.yerde = false; this.suda = false; this.parasut = false;
       this.silahlar = [null, null]; this.aktif = 0; this.mermi = { '5.56': 0, '7.62': 0, '9mm': 0, '.45': 0, '.300': 0 };
-      this.ilkyardim = 0; this.sargi = 0; this.bomba = 0; this.bloklar = {};
+      this.ilkyardim = 0; this.sargi = 0; this.bomba = 0; this.benzin = 0; this.bloklar = {};
       this.atesBekle = 0; this.dolum = 0; this.geriTepme = 0; this.yurume = 0; this.canlandirma = 0;
     }
     silah() { return this.silahlar[this.aktif]; }
@@ -106,10 +126,12 @@
       case 'yelek': return 'Yelek (Sv. ' + e.n + ')';
       case 'kask': return 'Kask (Sv. ' + e.n + ')';
       case 'blok': return BB.BLOK[e.id][0] + ' ×' + e.n;
+      case 'eklenti': return BB.EKLENTILER[e.k].ad;
+      case 'benzin': return 'Benzin Bidonu';
     }
     return 'Eşya';
   };
-  BB.ESYA_RENK = { silah: '#222222', mermi: '#d4a017', ilkyardim: '#e8e8e8', sargi: '#f0e6d2', bomba: '#3b5323', yelek: '#556b2f', kask: '#6b6b47', blok: '#a0794f' };
+  BB.ESYA_RENK = { silah: '#222222', mermi: '#d4a017', ilkyardim: '#e8e8e8', sargi: '#f0e6d2', bomba: '#3b5323', yelek: '#556b2f', kask: '#6b6b47', blok: '#a0794f', eklenti: '#4a4a6a', benzin: '#c8102e' };
 
   BB.ganimetUret = function (r, nadir) {
     const sec = a => a[Math.floor(r() * a.length)];
@@ -119,13 +141,15 @@
       const k = sec(NADIR[Math.min(nadir, 2)]);
       sonuc.push({ tur: 'silah', k });
       sonuc.push({ tur: 'mermi', k: BB.SILAHLAR[k].mermi, n: BB.SILAHLAR[k].sinif === 'keskin' ? 15 : 60 });
-    } else if (t < 0.6) {
+    } else if (t < 0.55) {
       const k = sec(Object.keys(BB.MERMI_AD).slice(0, 4));
       sonuc.push({ tur: 'mermi', k, n: 40 });
-    } else if (t < 0.72) sonuc.push(nadir ? { tur: 'ilkyardim', n: 1 } : { tur: 'sargi', n: 3 });
-    else if (t < 0.8) sonuc.push({ tur: 'bomba', n: 1 });
-    else if (t < 0.87) sonuc.push({ tur: 'yelek', n: Math.min(3, 1 + nadir + (r() < 0.2 ? 1 : 0)) });
-    else if (t < 0.94) sonuc.push({ tur: 'kask', n: Math.min(3, 1 + nadir + (r() < 0.2 ? 1 : 0)) });
+    } else if (t < 0.65) sonuc.push(nadir ? { tur: 'ilkyardim', n: 1 } : { tur: 'sargi', n: 3 });
+    else if (t < 0.71) sonuc.push({ tur: 'bomba', n: 1 });
+    else if (t < 0.77) sonuc.push({ tur: 'yelek', n: Math.min(3, 1 + nadir + (r() < 0.2 ? 1 : 0)) });
+    else if (t < 0.83) sonuc.push({ tur: 'kask', n: Math.min(3, 1 + nadir + (r() < 0.2 ? 1 : 0)) });
+    else if (t < 0.93) sonuc.push({ tur: 'eklenti', k: sec(Object.keys(BB.EKLENTILER)) });
+    else if (t < 0.96) sonuc.push({ tur: 'benzin', n: 1 });
     else sonuc.push({ tur: 'blok', id: sec([B.KESME, B.TAHTA, B.BETON]), n: 16 });
     if (nadir >= 2) sonuc.push({ tur: 'ilkyardim', n: 1 });
     return sonuc;
@@ -200,6 +224,17 @@
     disarida(x, z) { return Math.hypot(x - this.cx, z - this.cz) > this.R; }
   }
   BB.Bolge = Bolge;
+
+  // ---------------- ARAÇLAR ----------------
+  // maks: m/sn, ivme: m/sn², donus: rad/sn, uz/gen: yarım uzunluk/genişlik
+  BB.ARAC = {
+    otomobil: { ad: 'Otomobil', maks: 17, ivme: 9, donus: 1.9, uz: 1.15, gen: 0.75, hp: 300, renkler: ['#f4c20d', '#e9e9e9', '#b3202a', '#2d5d8a'] },
+    motosiklet: { ad: 'Motosiklet', maks: 21, ivme: 12, donus: 2.6, uz: 0.7, gen: 0.3, hp: 150, renkler: ['#222222', '#b3202a'] },
+    tekne: { ad: 'Tekne', maks: 13, ivme: 6, donus: 1.4, uz: 1.7, gen: 0.85, hp: 250, renkler: ['#f2f2f2'] },
+    arazi: { ad: 'Arazi Aracı', maks: 18, ivme: 10, donus: 2.0, uz: 1.15, gen: 0.8, hp: 380, renkler: ['#556b2f', '#3a3a3a', '#c2a36b'] },
+    kamyon: { ad: 'Kamyon', maks: 13, ivme: 6, donus: 1.3, uz: 1.9, gen: 0.95, hp: 550, renkler: ['#2f6b3a', '#b3202a', '#d8d8d8'] },
+    helikopter: { ad: 'Helikopter', maks: 22, ivme: 8, donus: 1.6, uz: 2.0, gen: 1.0, hp: 350, renkler: ['#3d4a2f'] }
+  };
 
   // ---------------- BOT ADLARI VE KIYAFETLERİ ----------------
   BB.BOT_ADLARI = ['Kartal', 'Efe', 'Zeybek', 'Doruk', 'Atmaca', 'Yıldırım', 'Poyraz', 'Tuna', 'Deniz', 'Ayaz', 'Kaan', 'Mete',
