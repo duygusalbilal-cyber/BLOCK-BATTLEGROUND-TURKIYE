@@ -85,7 +85,7 @@
     }
     // Sütundaki en üst katı (opak/su) blok
     zemin(x, z) {
-      for (let y = H - 1; y >= 0; y--) { const t = BB.BLOK[this.al(x, y, z)][4]; if (t === 1 || t === 4) return y; }
+      for (let y = H - 1; y >= 0; y--) { const t = BB.BLOK[this.al(x, y, z)][4]; if (t === 1 || t === 4 || t === 5) return y; }
       return 0;
     }
     ustGuncelle() { for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) this.ust[z * S + x] = this.zemin(x, z); }
@@ -103,7 +103,7 @@
       const r = BB.rng(seed); this.r = r;
       const nz = new BB.Gurultu(seed);
       this.v.fill(0); this.dolu.fill(0);
-      this.loot = []; this.sandiklar = []; this.yerler = []; this.gizli = null; this.agaclar = []; this.catilar = []; this.yolCizgileri = []; this.pistler = []; this.bozuk.fill(0);
+      this.loot = []; this.sandiklar = []; this.yerler = []; this.gizli = null; this.agaclar = []; this.catilar = []; this.binalar = []; this.yolCizgileri = []; this.pistler = []; this.bozuk.fill(0);
       this.renkGur = new BB.Gurultu(seed ^ 77);
 
       let amp = P.genlik, base = P.taban; const sc = P.olcek;
@@ -437,23 +437,16 @@
 
     fabrika() {
       const c = this.yerBul(14, 10, 3, 60, 10); if (!c) return;
-      const y = c.y, x0 = c.x, z0 = c.z, x1 = x0 + 13, z1 = z0 + 9, top = y + 7;
-      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
-        for (let yy = this.ust[z * S + x] + 1; yy <= y; yy++) this.koy(x, yy, z, B.BETON);
-        const kenarMi = x === x0 || x === x1 || z === z0 || z === z1;
-        for (let yy = y + 1; yy < top; yy++) {
-          if (!kenarMi) { this.koy(x, yy, z, 0); continue; }
-          const pencere = (yy === y + 3 || yy === y + 4) && (x + z) % 3 === 0 && !((x === x0 || x === x1) && (z === z0 || z === z1));
-          this.koy(x, yy, z, pencere ? B.CAM : B.BETON);
-        }
-        this.koy(x, top, z, B.BETON);
+      const x0 = c.x, z0 = c.z;
+      this.ev(x0, z0, 14, 10, c.y + 1, 'modern', 2);
+      // baca: görünmez çarpışma + yuvarlak tuğla model
+      const bx = x0 + 11, bz = z0 + 13, g = this.ust[Math.min(S - 1, bz) * S + bx];
+      if (bz < S - 3 && !this.dolu[bz * S + bx]) {
+        for (let y = g + 1; y < g + 18; y++) for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) this.koy(bx + dx, y, bz + dz, B.KAYA);
+        this.agaclar.push({ tur: 'baca', x: bx + 1, z: bz + 1, y: g + 0.5, h: 17.5, r: 1.1, o: 1, a: 0 });
+        this.isaretle(bx - 1, bz - 1, 4, 4, 0, true);
       }
-      this.kutuDoldur(x0 + 5, y + 1, z0, x0 + 7, y + 3, z0, 0);
-      for (let yy = y + 1; yy < y + 20; yy++) for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) this.koy(x1 - 2 + dx, yy, z1 - 2 + dz, B.TUGLA);
-      this.loot.push({ x: x0 + 4.5, y: y + 1, z: z0 + 4.5, nadir: 0 });
-      this.loot.push({ x: x0 + 9.5, y: y + 1, z: z0 + 5.5, nadir: 1 });
-      this.sandikKoy(x0 + 1, y + 1, z1 - 1, 0);
-      this.isaretle(x0, z0, 14, 10, 2);
+      this.loot.push({ x: x0 + 9.5, y: c.y + 2, z: z0 + 5.5, nadir: 1 });
       this.yerler.push({ ad: 'Sanayi', x: x0 + 7, z: z0 + 5 });
     }
 
@@ -520,24 +513,25 @@
       this.yerler.push({ ad: 'Liman', x, z });
     }
 
+    // Ev: görünmez çarpışma gövdesi (KAYA) + gerçek bina modeli (binaAgi)
     ev(x0, z0, w, d, g, stil, katlar) {
-      const M = STIL[stil], r = this.r;
+      const M = STIL[stil], r = this.r, KY = B.KAYA;
       const yuk = 4 * katlar;
+      let temel = 999;
       for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
         const x = x0 + dx, z = z0 + dz;
-        for (let y = this.ust[z * S + x] + 1; y < g; y++) this.koy(x, y, z, M.taban);
+        temel = Math.min(temel, this.ust[z * S + x] + 1);
+        for (let y = this.ust[z * S + x] + 1; y < g; y++) this.koy(x, y, z, KY);
         const kenar = dx === 0 || dz === 0 || dx === w - 1 || dz === d - 1;
-        const kose = (dx === 0 || dx === w - 1) && (dz === 0 || dz === d - 1);
-        this.koy(x, g, z, kenar ? M.taban : B.TAHTA);
+        this.koy(x, g, z, kenar ? KY : B.TAHTA);
         for (let y = 1; y <= yuk; y++) {
           if (!kenar) { this.koy(x, g + y, z, (y % 4 === 0 && y < yuk) ? B.TAHTA : 0); continue; }
-          const pen = (y % 4 === 2 || y % 4 === 3) && !kose && ((dx + dz) % 3 === 1);
-          this.koy(x, g + y, z, kose ? M.kose : pen ? B.CAM : M.duvar);
+          this.koy(x, g + y, z, KY);
         }
       }
-      // kat arası merdiven
+      // kat arası merdiven (çarpışma; görünümü model)
       for (let k = 1; k < katlar; k++) for (let s = 1; s <= 4 && s < w - 1; s++) {
-        this.koy(x0 + s, g + (k - 1) * 4 + s, z0 + d - 2, B.TAHTA);
+        this.koy(x0 + s, g + (k - 1) * 4 + s, z0 + d - 2, KY);
         for (let c = 1; c <= 3; c++) this.koy(x0 + s, g + (k - 1) * 4 + s + c, z0 + d - 2, 0);
       }
       // kapı
@@ -545,15 +539,18 @@
       this.koy(kx, g + 1, z0, 0); this.koy(kx, g + 2, z0, 0);
       // çatı
       if (M.cati === 'kiremit') {
-        // düz tavan + üstünde eğimli (kırma) çatı modeli
-        for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) this.koy(x0 + dx, g + yuk + 1, z0 + dz, B.TAHTA);
+        for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
+          const kenar = dx === 0 || dz === 0 || dx === w - 1 || dz === d - 1;
+          this.koy(x0 + dx, g + yuk + 1, z0 + dz, kenar ? KY : B.TAHTA);
+        }
         this.catilar.push({ x0: x0 - 0.45, z0: z0 - 0.45, x1: x0 + w + 0.45, z1: z0 + d + 0.45, y: g + yuk + 2, h: Math.min(w, d) * 0.42 + 0.4 });
       } else {
         for (let dz = 0; dz < d; dz++) for (let dx = 0; dx < w; dx++) {
-          this.koy(x0 + dx, g + yuk + 1, z0 + dz, M.catiBlok);
-          if (dx === 0 || dz === 0 || dx === w - 1 || dz === d - 1) this.koy(x0 + dx, g + yuk + 2, z0 + dz, M.catiBlok);
+          this.koy(x0 + dx, g + yuk + 1, z0 + dz, KY);
+          if (dx === 0 || dz === 0 || dx === w - 1 || dz === d - 1) this.koy(x0 + dx, g + yuk + 2, z0 + dz, KY);
         }
       }
+      this.binalar.push({ x0, z0, w, d, g, katlar, stil, kx, temel, tohum: Math.floor(r() * 1e6) });
       this.loot.push({ x: x0 + w / 2, y: g + 1, z: z0 + d / 2, nadir: 0 });
       if (katlar > 1) this.loot.push({ x: x0 + 1.5, y: g + 5, z: z0 + 1.5, nadir: 0 });
       if (r() < 0.35) this.sandikKoy(x0 + 1, g + 1, z0 + 1, 0);
@@ -675,7 +672,9 @@
       }
       g.putImageData(img, 0, 0);
       g.fillStyle = 'rgba(30,70,30,0.85)';
-      for (const t of this.agaclar) { if (t.tur === 'cali' || t.tur === 'peri') continue; g.beginPath(); g.arc(t.x, t.z, t.tur === 'kozalakli' ? 1.4 : 1.8, 0, 7); g.fill(); }
+      for (const b of this.binalar) { g.fillStyle = STIL[b.stil].cati === 'kiremit' ? '#a84a35' : '#8d8d86'; g.fillRect(b.x0 - (STIL[b.stil].cati === 'kiremit' ? 0.5 : 0), b.z0 - (STIL[b.stil].cati === 'kiremit' ? 0.5 : 0), b.w + (STIL[b.stil].cati === 'kiremit' ? 1 : 0), b.d + (STIL[b.stil].cati === 'kiremit' ? 1 : 0)); }
+      g.fillStyle = 'rgba(30,70,30,0.85)';
+      for (const t of this.agaclar) { if (t.tur === 'cali' || t.tur === 'peri' || t.tur === 'baca') continue; g.beginPath(); g.arc(t.x, t.z, t.tur === 'kozalakli' ? 1.4 : 1.8, 0, 7); g.fill(); }
       this.harita = c;
     }
 
@@ -759,6 +758,7 @@
         const Q = [[ps.x - r, y, ps.z + r, 0, 1], [ps.x + r, y, ps.z + r, 1, 1], [ps.x + r, y, ps.z - r, 1, 0], [ps.x - r, y, ps.z - r, 0, 0]];
         for (const i of [0, 1, 2, 0, 2, 3]) TO.ekle(Q[i][0], Q[i][1], Q[i][2], u0 + Q[i][3] * us, v0 + Q[i][4] * us, 1);
       }
+      for (const b of this.binalar) if (Math.floor((b.x0 + b.w / 2) / CH) === p.cx && Math.floor((b.z0 + b.d / 2) / CH) === p.cz) this.binaAgi(b);
       for (const c of this.catilar) if (Math.floor((c.x0 + c.x1) / 2 / CH) === p.cx && Math.floor((c.z0 + c.z1) / 2 / CH) === p.cz) this.catiAgi(c);
       for (const t of this.agaclar) if (Math.floor(t.x / CH) === p.cx && Math.floor(t.z / CH) === p.cz) this.agacAgi(t);
       return { o: TO.bitir(), t: TT.bitir() };
@@ -808,6 +808,155 @@
         }
       }
     }
+    // Dokulu dörtgen: P0→P1 (s), P0→P3 (t); n istenen yüz yönü; su/sv doku tekrar boyu (m)
+    dortgen(P0, P1, P2, P3, tile, k, n, su, sv, saydam) {
+      const ti = BB.TILE[tile], u0 = (ti % 16) / 16 + EPS, v0 = Math.floor(ti / 16) / 16 + EPS, us = US - 2 * EPS;
+      const ex = [P1[0] - P0[0], P1[1] - P0[1], P1[2] - P0[2]], ey = [P3[0] - P0[0], P3[1] - P0[1], P3[2] - P0[2]];
+      const Ls = Math.hypot(ex[0], ex[1], ex[2]), Lt = Math.hypot(ey[0], ey[1], ey[2]);
+      if (Ls < 1e-4 || Lt < 1e-4) return;
+      const cr = [ex[1] * ey[2] - ex[2] * ey[1], ex[2] * ey[0] - ex[0] * ey[2], ex[0] * ey[1] - ex[1] * ey[0]];
+      const ters = cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0;
+      const ln = Math.hypot(n[0], n[1], n[2]) || 1;
+      const dot = (n[0] * ISIK[0] + n[1] * ISIK[1] + n[2] * ISIK[2]) / ln;
+      const sh = k * (n[1] / ln < -0.5 ? 0.58 : 0.62 + 0.4 * Math.max(0, dot));
+      su = su || 1; sv = sv || 1;
+      const ns = Math.max(1, Math.ceil(Ls / su - 1e-4)), nt = Math.max(1, Math.ceil(Lt / sv - 1e-4));
+      const buf = saydam ? TT : TO, sira = ters ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nt; j++) {
+        const a0 = i * su / Ls, a1 = Math.min(1, (i + 1) * su / Ls), b0 = j * sv / Lt, b1 = Math.min(1, (j + 1) * sv / Lt);
+        const C = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]];
+        for (const q of sira) {
+          const [a, bb] = C[q];
+          const u = BB.clamp((a * Ls - i * su) / su, 0, 1), v = BB.clamp(1 - (bb * Lt - j * sv) / sv, 0, 1);
+          buf.ekle(P0[0] + ex[0] * a + ey[0] * bb, P0[1] + ex[1] * a + ey[1] * bb, P0[2] + ex[2] * a + ey[2] * bb, u0 + u * us, v0 + v * us, sh);
+        }
+      }
+    }
+    // Eksene hizalı kutu modeli
+    kutuM(x0, y0, z0, x1, y1, z1, tile, k, alt, su) {
+      if (x0 > x1) [x0, x1] = [x1, x0]; if (y0 > y1) [y0, y1] = [y1, y0]; if (z0 > z1) [z0, z1] = [z1, z0];
+      k = k || 1; su = su || 1;
+      this.dortgen([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], tile, k, [1, 0, 0], su, su);
+      this.dortgen([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], tile, k, [-1, 0, 0], su, su);
+      this.dortgen([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], tile, k, [0, 0, 1], su, su);
+      this.dortgen([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], tile, k, [0, 0, -1], su, su);
+      this.dortgen([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], tile, k, [0, 1, 0], su, su);
+      if (alt) this.dortgen([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], tile, k, [0, -1, 0], su, su);
+    }
+    // Gerçek ev modeli: sıvalı/tuğla duvarlar, çerçeveli camlı pencereler, kapı, kat silmeleri, saçak, merdiven, eşya
+    binaAgi(b) {
+      const { x0, z0, w, d, g, katlar, stil, kx, temel } = b, M = STIL[stil], yuk = 4 * katlar;
+      const yan = bl => BB.BLOK[bl][2];
+      const dis = yan(M.duvar), kose = yan(M.kose), taban = yan(M.taban);
+      const ic = stil === 'ahsap' ? 'tahta' : 'badana';
+      const duz = M.cati !== 'kiremit';
+      const ust = g + yuk + (duz ? 3 : 2);
+      const cerceve = stil === 'ahsap' || stil === 'kerpic' ? 'koyu_ahsap' : stil === 'modern' ? 'kursun' : stil === 'beyaz' ? 'koyu_ahsap' : 'badana';
+      const kepenk = stil === 'beyaz' ? 'cini' : stil === 'ahsap' || stil === 'tugla' ? 'koyu_ahsap' : null;
+      const ayna = stil === 'modern' ? 'beton' : stil === 'tas_gd' ? 'mardin' : 'tas';
+      const tg = 0.42;
+      // temel / su basmanı
+      this.kutuM(x0 - 0.12, temel - 1.5, z0 - 0.12, x0 + w + 0.12, g + 0.97, z0 + d + 0.12, ayna, 0.92);
+      const YAN = [
+        { L: w, s0: x0, o: [0, 0, -1], sd: [1, 0, 0], W: (s, t, y) => [s, y, z0 + t], on: true },
+        { L: w, s0: x0, o: [0, 0, 1], sd: [1, 0, 0], W: (s, t, y) => [s, y, z0 + d - t] },
+        { L: d, s0: z0, o: [-1, 0, 0], sd: [0, 0, 1], W: (s, t, y) => [x0 + t, y, s] },
+        { L: d, s0: z0, o: [1, 0, 0], sd: [0, 0, 1], W: (s, t, y) => [x0 + w - t, y, s] }
+      ];
+      const neg = v => [-v[0], -v[1], -v[2]];
+      for (const Y of YAN) {
+        const Wf = Y.W;
+        const yuz = (sA, sB, t, y0, y1, tile, n) => { if (y1 - y0 > 0.01) { const tk = /beton|badana|kerpic/.test(tile) ? 2 : 1; this.dortgen(Wf(sA, t, y0), Wf(sB, t, y0), Wf(sB, t, y1), Wf(sA, t, y1), tile, 1, n, tk, tk); } };
+        const kutu = (sA, sB, tA, tB, yA, yB, tile, k) => { const p = Wf(sA, tA, yA), q = Wf(sB, tB, yB); this.kutuM(p[0], p[1], p[2], q[0], q[1], q[2], tile, k || 1, true, 1); };
+        for (let i = 0; i < Y.L; i++) {
+          const a = Y.s0 + i, koseMi = i === 0 || i === Y.L - 1;
+          const ac = [];
+          if (!koseMi) {
+            const kapi = Y.on && a === kx;
+            if (kapi) ac.push({ y0: g + 1, y1: g + 3, kapi: true });
+            for (let k = 0; k < katlar; k++) {
+              const xx = Y.sd[0] ? i : (Y.o[0] < 0 ? 0 : w - 1), zz = Y.sd[2] ? i : (Y.o[2] < 0 ? 0 : d - 1);
+              if ((xx + zz) % 3 === 1 && !(kapi && k === 0)) ac.push({ y0: g + 4 * k + 2, y1: g + 4 * k + 4 });
+            }
+          }
+          // dış yüz
+          let y = g + 0.97;
+          for (const o of ac) { yuz(a, a + 1, 0, y, o.y0, dis, Y.o); y = o.y1; }
+          yuz(a, a + 1, 0, y, ust, dis, Y.o);
+          if (koseMi) continue;
+          // iç yüz
+          y = g + 1;
+          for (const o of ac) { yuz(a, a + 1, 1, y, o.y0, ic, neg(Y.o)); y = o.y1; }
+          yuz(a, a + 1, 1, y, g + yuk + 1, ic, neg(Y.o));
+          // açıklıklar
+          for (const o of ac) {
+            const ts = o.kapi ? 0.5 : tg;
+            for (const [t0, t1, tile] of [[0, ts, dis], [ts, 1, ic]]) {
+              this.dortgen(Wf(a, t0, o.y0), Wf(a, t1, o.y0), Wf(a, t1, o.y1), Wf(a, t0, o.y1), tile, 0.9, Y.sd, 1, 1);
+              this.dortgen(Wf(a + 1, t0, o.y0), Wf(a + 1, t1, o.y0), Wf(a + 1, t1, o.y1), Wf(a + 1, t0, o.y1), tile, 0.9, neg(Y.sd), 1, 1);
+              this.dortgen(Wf(a, t0, o.y1), Wf(a + 1, t0, o.y1), Wf(a + 1, t1, o.y1), Wf(a, t1, o.y1), tile, 0.8, [0, -1, 0], 1, 1);
+              if (!o.kapi) this.dortgen(Wf(a, t0, o.y0), Wf(a + 1, t0, o.y0), Wf(a + 1, t1, o.y0), Wf(a, t1, o.y0), tile, 1, [0, 1, 0], 1, 1);
+            }
+            if (o.kapi) {
+              this.dortgen(Wf(a, 0, o.y0), Wf(a + 1, 0, o.y0), Wf(a + 1, 1, o.y0), Wf(a, 1, o.y0), taban, 1, [0, 1, 0], 1, 1);
+              kutu(a - 0.1, a + 0.02, -0.06, 0.12, o.y0, o.y1 + 0.1, cerceve);
+              kutu(a + 0.98, a + 1.1, -0.06, 0.12, o.y0, o.y1 + 0.1, cerceve);
+              kutu(a - 0.1, a + 1.1, -0.06, 0.12, o.y1, o.y1 + 0.12, cerceve);
+              kutu(a + 0.04, a + 0.1, 1, 1.88, o.y0, o.y1 - 0.05, 'koyu_ahsap'); // içe açık kapı kanadı
+              // dış basamaklar
+              const ps = Wf(a + 0.5, -0.9, 0), zem = this.yuzey(ps[0], ps[2]), fark = g + 1 - zem;
+              if (fark > 0.3) {
+                const n = Math.min(6, Math.ceil(fark / 0.3));
+                for (let j = 0; j < n; j++) kutu(a - 0.25, a + 1.25, -(n - j) * 0.32, j === n - 1 ? 0.12 : -(n - j - 1) * 0.32, zem - 0.6, zem + (j + 1) * fark / n, ayna, 0.95);
+              }
+              continue;
+            }
+            // cam + çerçeve + denizlik + söve + kepenk
+            const P = [Wf(a, tg, o.y0), Wf(a + 1, tg, o.y0), Wf(a + 1, tg, o.y1), Wf(a, tg, o.y1)];
+            this.dortgen(P[0], P[1], P[2], P[3], 'cam', 1, Y.o, 1, 2, true);
+            const f0 = tg - 0.05, f1 = tg + 0.05;
+            kutu(a, a + 0.09, f0, f1, o.y0, o.y1, cerceve); kutu(a + 0.91, a + 1, f0, f1, o.y0, o.y1, cerceve);
+            kutu(a, a + 1, f0, f1, o.y0, o.y0 + 0.09, cerceve); kutu(a, a + 1, f0, f1, o.y1 - 0.09, o.y1, cerceve);
+            kutu(a + 0.47, a + 0.53, f0, f1, o.y0, o.y1, cerceve); kutu(a, a + 1, f0, f1, o.y0 + 1.1, o.y0 + 1.16, cerceve);
+            kutu(a - 0.1, a + 1.1, -0.16, 0.08, o.y0 - 0.1, o.y0 + 0.02, ayna);
+            kutu(a - 0.08, a + 1.08, -0.06, 0.02, o.y1, o.y1 + 0.16, kose);
+            if (kepenk) { kutu(a - 0.48, a - 0.04, -0.07, 0, o.y0, o.y1, kepenk, 0.95); kutu(a + 1.04, a + 1.48, -0.07, 0, o.y0, o.y1, kepenk, 0.95); }
+          }
+        }
+        // kat silmeleri
+        for (let k = 0; k < katlar - 1; k++) kutu(Y.s0 - 0.12, Y.s0 + Y.L + 0.12, -0.12, 0.2, g + 4 * k + 4.08, g + 4 * k + 4.4, kose, 0.95);
+        if (duz) {
+          // korkuluk duvarı iç yüzü + harpuşta
+          yuz(Y.s0 + 1, Y.s0 + Y.L - 1, 1, g + yuk + 2, ust, dis, neg(Y.o));
+          kutu(Y.s0 - 0.1, Y.s0 + Y.L + 0.1, -0.1, 1.06, ust, ust + 0.14, ayna);
+        } else {
+          kutu(Y.s0 - 0.45, Y.s0 + Y.L + 0.45, -0.45, 0.05, ust - 0.24, ust, 'koyu_ahsap', 0.9); // saçak
+        }
+      }
+      // köşe pilastrları
+      for (const X of [x0, x0 + w]) for (const Z of [z0, z0 + d]) {
+        const xa = X === x0 ? x0 - 0.08 : X - 0.42, za = Z === z0 ? z0 - 0.08 : Z - 0.42;
+        this.kutuM(xa, g + 0.97, za, xa + 0.5, ust - (duz ? 0 : 0.24), za + 0.5, kose, 0.97);
+      }
+      if (duz) {
+        const ct = stil === 'kerpic' ? 'toprak' : stil === 'tas_gd' ? 'mardin' : 'beton';
+        this.dortgen([x0 + 1, g + yuk + 2, z0 + 1], [x0 + w - 1, g + yuk + 2, z0 + 1], [x0 + w - 1, g + yuk + 2, z0 + d - 1], [x0 + 1, g + yuk + 2, z0 + d - 1], ct, 1, [0, 1, 0], 1, 1);
+        this.dortgen([x0 + 1, g + yuk + 1, z0 + 1], [x0 + w - 1, g + yuk + 1, z0 + 1], [x0 + w - 1, g + yuk + 1, z0 + d - 1], [x0 + 1, g + yuk + 1, z0 + d - 1], ic, 1, [0, -1, 0], 1, 1);
+        if (stil === 'modern') this.kutuM(x0 + w - 3, g + yuk + 2, z0 + 1.5, x0 + w - 1.6, g + yuk + 3.3, z0 + 2.9, 'kursun', 0.9); // su deposu / klima
+      }
+      // iç merdiven
+      for (let k = 1; k < katlar; k++) {
+        const taban0 = g + 4 * (k - 1) + 1, zz = z0 + d - 2;
+        for (let s2 = 1; s2 <= 4 && s2 < w - 1; s2++) for (let j = 0; j < 4; j++)
+          this.kutuM(x0 + s2 + j / 4, taban0, zz, x0 + s2 + 1, taban0 + s2 - 1 + (j + 1) / 4, zz + 1, 'tahta', 0.95);
+      }
+      // eşyalar (yalnızca görsel): masa, dolap, kanepe
+      const rr = BB.rng(b.tohum), mx = x0 + 1.6 + rr() * (w - 4.2), mz = z0 + 1.6 + rr() * (d - 4.4), fy = g + 1;
+      this.kutuM(mx, fy + 0.72, mz, mx + 1.2, fy + 0.8, mz + 0.8, 'koyu_ahsap');
+      for (const [lx, lz] of [[0.05, 0.05], [1.07, 0.05], [0.05, 0.67], [1.07, 0.67]]) this.kutuM(mx + lx, fy, mz + lz, mx + lx + 0.08, fy + 0.72, mz + lz + 0.08, 'koyu_ahsap');
+      this.kutuM(x0 + w - 1.55, fy, z0 + 1.05, x0 + w - 1.02, fy + 1.9, z0 + 2.2, 'tahta', 0.85);
+      if (w > 5) { this.kutuM(x0 + 1.05, fy, z0 + 1.1, x0 + 1.85, fy + 0.45, z0 + 3, stil === 'beyaz' ? 'cini' : 'kerpic', 0.9); this.kutuM(x0 + 1.05, fy + 0.45, z0 + 1.1, x0 + 1.25, fy + 0.85, z0 + 3, stil === 'beyaz' ? 'cini' : 'kerpic', 0.9); }
+    }
     ucgen(p0, p1, p2, tile, s) {
       const ti = BB.TILE[tile], u0 = (ti % 16) / 16 + EPS, v0 = Math.floor(ti / 16) / 16 + EPS, us = US - 2 * EPS;
       const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2], bx = p2[0] - p0[0], by = p2[1] - p0[1], bz = p2[2] - p0[2];
@@ -837,6 +986,11 @@
     }
     agacAgi(t) {
       const { x, y, z, h, o, a } = t;
+      if (t.tur === 'baca') {
+        this.prizma(x, z, t.r, t.r * 0.8, y, y + h, 14, 'tugla', 0.95, false, false, 0);
+        this.prizma(x, z, t.r * 0.95, t.r * 0.95, y + h - 0.6, y + h + 0.2, 14, 'beton', 0.9, false, true, 0);
+        return;
+      }
       if (t.tur === 'peri') {
         this.prizma(x, z, t.r + 0.6, 0.55, y, y + h, 11, 'tuf', o, false, false, a);
         this.prizma(x, z, 0.55, 1.5, y + h - 0.1, y + h + 0.5, 9, 'tas', o, true, false, a);

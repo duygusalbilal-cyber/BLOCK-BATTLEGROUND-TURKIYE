@@ -1,6 +1,6 @@
 # BLOCK BATTLEGROUND: TÜRKİYE
 
-**PUBG Mobile tarzı Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.9). İnşa özelliği yoktur.
+**PUBG Mobile tarzı Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.10). İnşa özelliği yoktur.
 
 Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
 
@@ -39,6 +39,7 @@ Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki d�
 
 ## Özellikler (v0.9)
 
+- **v0.10 — Gerçek ev, silah ve araç modelleri:** Evler artık blok değil model: sıvalı/tuğla/taş/ahşap duvarlar, çerçeveli camlı pencereler, denizlik ve söveler, Ege'de mavi kepenkler, kat silmeleri, saçaklar, köşe pilastrları, kapı ve giriş basamakları; içeride ahşap tavan, badanalı duvarlar, basamaklı merdiven, masa, dolap, sedir. 13 silahın her birinin kendi modeli var (AKM ahşap kundak ve eğik şarjör, AWM dürbün ve çatal ayak, S686 çift namlu, AUG bullpup…); yerdeki eşyalar gerçek nesneler (mermi kutusu, ilk yardım çantası, kask, yelek, bidon). Araçlar jantlı tekerlekli, eğik camlı yeni modeller (sedan, arazi aracı, brandalı kamyon, yuvarlak gövdeli helikopter, motosiklet, sürat teknesi).
 - **v0.9 — PUBG Mobile görünümü:** İnşa (blok kırma/koyma, üretim, Serbest İnşa) tamamen kaldırıldı. Yollar araziyi izleyen asfalt şeritler, peribacaları pürüzsüz kaya modelleri, helikopter pisti zemine serili beton; 64 px yumuşak dokular, renk geçişli gökyüzü, yuvarlak hatlı asker modeli (kask, yelek, sırt çantası, iki parçalı kollar) ve namlulu/dürbünlü birinci şahıs silah modeli. Yerine **Eğitim Alanı** modu geldi: tüm silahlar ve eklentiler yerde, sınırsız mermi.
 
 - **🌍 Gerçek coğrafya:** Akçakoca'yı seçersen gerçek Akçakoca kurulur: uydu verisinden arazi ve kıyı, OpenStreetMap'ten gerçek köyler (adlarıyla), yollar, ormanlar, dereler ve bina yoğunluğu. Veriler oyun açılırken cihazda indirilir; internet yoksa üretilmiş haritaya geçilir.

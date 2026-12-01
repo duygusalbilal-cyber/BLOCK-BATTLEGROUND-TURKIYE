@@ -92,6 +92,18 @@ void main(){ float t = smoothstep(-0.05, 0.55, vY); gl_FragColor = vec4(mix(uUfu
     }
     return new Float32Array(v);
   }
+  // Kama (üçgen prizma): kesit y-z düzleminde (alt-ön, alt-arka, üst-arka), x boyunca uzar
+  function kamaMesh() {
+    const v = [], A = [-0.5, -0.5], Bq = [-0.5, 0.5], C = [0.5, 0.5]; // [y, z]
+    const tri = (p, q, r, n) => { for (const t of [p, q, r]) v.push(t[0], t[1], t[2], n[0], n[1], n[2]); };
+    const P = (yz, x) => [x, yz[0], yz[1]];
+    tri(P(A, 0.5), P(C, 0.5), P(Bq, 0.5), [1, 0, 0]); tri(P(A, -0.5), P(Bq, -0.5), P(C, -0.5), [-1, 0, 0]);
+    const q = (a, b, c, d, n) => { tri(a, b, c, n); tri(a, c, d, n); };
+    q(P(A, -0.5), P(A, 0.5), P(Bq, 0.5), P(Bq, -0.5), [0, -1, 0]);
+    q(P(Bq, -0.5), P(Bq, 0.5), P(C, 0.5), P(C, -0.5), [0, 0, 1]);
+    const l = Math.SQRT1_2; q(P(A, 0.5), P(A, -0.5), P(C, -0.5), P(C, 0.5), [0, l, -l]);
+    return new Float32Array(v);
+  }
   function derle(gl, tur, kaynak) {
     const s = gl.createShader(tur);
     gl.shaderSource(s, kaynak); gl.compileShader(s);
@@ -148,7 +160,7 @@ void main(){ float t = smoothstep(-0.05, 0.55, vY); gl_FragColor = vec4(mix(uUfu
     R.pG = program(gl, VS_G, FS_G);
     R.gBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, R.gBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     R.sekiller = {};
-    for (const [ad, veri] of [['kure', kureMesh(12, 8)], ['silindir', kapaliSilindir(10)]]) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, veri, gl.STATIC_DRAW); R.sekiller[ad] = { b, n: veri.length / 6 }; }
+    for (const [ad, veri] of [['kure', kureMesh(12, 8)], ['silindir', kapaliSilindir(12)], ['kama', kamaMesh()]]) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, veri, gl.STATIC_DRAW); R.sekiller[ad] = { b, n: veri.length / 6 }; }
     const atlas = BB.atlasOlustur();
     R.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, R.tex);

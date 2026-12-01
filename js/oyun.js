@@ -1014,54 +1014,89 @@
   O.aracCiz = function (a) { aracCiz(a); };
   function aracCiz(a) {
     M.birim(taban); M.tasi(taban, a.x, a.y, a.z); M.donY(taban, a.yaw);
-    const govde = renk(a.renk), koyu = renk('#1a1a1a'), cam = renk('#9fc4dc'), far = renk('#fff3b0');
-    const tek = (Math.abs(a.hiz) * O.zaman * 3) % 6.28;
+    const govde = renk(a.renk), koyu = renk('#151515'), cam = renk('#1f2c38'), far = renk('#fff3b0'), krom = renk('#b9bec4'), jant = renk('#8d939a'), stop = renk('#c01010');
+    const tamponR = renk('#202020');
     if (a.tur === 'otomobil') {
-      parca(taban, 0, 0.55, 0, 0, 1.5, 0.55, 2.3, govde);
-      parca(taban, 0, 1.05, 0.15, 0, 1.3, 0.5, 1.2, govde);
-      parca(taban, 0, 1.05, -0.47, 0, 1.2, 0.4, 0.04, cam);
-      parca(taban, 0, 1.05, 0.77, 0, 1.2, 0.4, 0.04, cam);
-      if (a.renk === '#f4c20d') { parca(taban, 0, 1.38, 0.1, 0, 0.5, 0.16, 0.25, renk('#222')); }
-      for (const [x, z] of [[-0.72, -0.75], [0.72, -0.75], [-0.72, 0.75], [0.72, 0.75]]) parca(taban, x, 0.3, z, tek, 0.22, 0.6, 0.6, koyu);
-      parca(taban, -0.5, 0.6, -1.16, 0, 0.3, 0.15, 0.04, far); parca(taban, 0.5, 0.6, -1.16, 0, 0.3, 0.15, 0.04, far);
-      parca(taban, -0.5, 0.6, 1.16, 0, 0.3, 0.12, 0.04, renk('#d01818')); parca(taban, 0.5, 0.6, 1.16, 0, 0.3, 0.12, 0.04, renk('#d01818'));
+      // sedan: alt gövde, kaput, bagaj, kabin, eğik camlar, tekerlek yuvaları
+      parca(taban, 0, 0.62, 0, 0, 1.62, 0.5, 3.5, govde);
+      sekilY('kama', taban, 0, 0.92, -1.42, 0, 1.6, 0.12, 0.7, govde);
+      parca(taban, 0, 1.02, -0.05, 0, 1.46, 0.08, 1.55, govde);
+      parca(taban, 0, 1.28, 0.05, 0, 1.38, 0.45, 1.05, cam);
+      parca(taban, 0, 1.52, 0.05, 0, 1.34, 0.06, 1.1, govde);
+      sekilY('kama', taban, 0, 1.27, -0.75, 0, 1.36, 0.44, 0.45, cam);
+      sekilY('kama', taban, 0, 1.27, 0.82, Math.PI, 1.36, 0.44, 0.5, cam);
+      for (const z of [-0.2, 0.32]) parca(taban, 0, 1.27, z, 0, 1.4, 0.43, 0.05, govde); // kapı direkleri
+      parca(taban, 0, 0.42, -1.78, 0, 1.6, 0.2, 0.12, tamponR); parca(taban, 0, 0.42, 1.78, 0, 1.6, 0.2, 0.12, tamponR);
+      parca(taban, 0, 0.66, -1.76, 0, 0.7, 0.14, 0.04, koyu);
+      for (const x of [-0.58, 0.58]) { parca(taban, x, 0.74, -1.755, 0, 0.32, 0.1, 0.03, far); parca(taban, x, 0.76, 1.755, 0, 0.36, 0.1, 0.03, stop); parca(taban, x * 1.42, 1.12, -0.6, 0, 0.12, 0.08, 0.1, govde); }
+      parca(taban, 0, 0.8, -0.2, 0, 1.64, 0.02, 0.01, krom);
+      if (a.renk === '#f4c20d') parca(taban, 0, 1.63, 0.05, 0, 0.5, 0.16, 0.22, renk('#222222'));
+      for (const [x, z] of [[-0.76, -1.1], [0.76, -1.1], [-0.76, 1.1], [0.76, 1.1]]) teker(taban, x, 0.34, z, 0.66, 0.24, koyu, jant);
     } else if (a.tur === 'arazi') {
-      parca(taban, 0, 0.8, 0, 0, 1.6, 0.6, 2.3, govde);
-      parca(taban, 0, 1.35, 0.2, 0, 1.5, 0.55, 1.5, govde);
-      parca(taban, 0, 1.35, -0.56, 0, 1.4, 0.42, 0.04, cam);
-      parca(taban, 0, 1.68, 0.2, 0, 1.3, 0.08, 1.3, koyu);
-      parca(taban, 0, 1.0, 1.22, 0, 0.6, 0.6, 0.2, koyu);
-      for (const [x, z] of [[-0.78, -0.75], [0.78, -0.75], [-0.78, 0.75], [0.78, 0.75]]) parca(taban, x, 0.4, z, tek, 0.3, 0.8, 0.8, koyu);
-      parca(taban, -0.5, 0.85, -1.16, 0, 0.3, 0.15, 0.04, far); parca(taban, 0.5, 0.85, -1.16, 0, 0.3, 0.15, 0.04, far);
+      // UAZ benzeri arazi aracı: yüksek gövde, kutu kabin, stepne, tavan bagajı
+      parca(taban, 0, 0.95, 0, 0, 1.72, 0.65, 3.6, govde);
+      sekilY('kama', taban, 0, 1.31, -1.45, 0, 1.7, 0.08, 0.7, govde);
+      parca(taban, 0, 1.65, 0.35, 0, 1.64, 0.7, 2.1, govde);
+      parca(taban, 0, 1.68, 0.35, 0, 1.66, 0.42, 1.9, cam);
+      sekilY('kama', taban, 0, 1.65, -0.78, 0, 1.6, 0.7, 0.18, cam);
+      for (const z of [-0.2, 0.6, 1.38]) parca(taban, 0, 1.66, z, 0, 1.68, 0.44, 0.06, govde);
+      parca(taban, 0, 2.04, 0.35, 0, 1.5, 0.06, 1.8, koyu);
+      for (const x of [-0.7, 0.7]) parca(taban, x, 2.1, 0.35, 0, 0.05, 0.08, 1.8, koyu);
+      sekil('silindir', taban, 0, 1.25, 1.88, Math.PI / 2, 0.72, 0.24, 0.72, koyu);
+      parca(taban, 0, 0.66, -1.85, 0, 1.76, 0.22, 0.16, tamponR);
+      parca(taban, 0, 1.0, -1.81, 0, 0.9, 0.3, 0.04, koyu);
+      for (const x of [-0.6, 0.6]) { sekil('silindir', taban, x, 1.08, -1.82, Math.PI / 2, 0.2, 0.04, 0.2, far); parca(taban, x, 1.05, 1.81, 0, 0.2, 0.14, 0.04, stop); }
+      for (const [x, z] of [[-0.82, -1.15], [0.82, -1.15], [-0.82, 1.15], [0.82, 1.15]]) { teker(taban, x, 0.45, z, 0.9, 0.32, koyu, jant); parca(taban, x * 1.02, 0.95, z, 0, 0.3, 0.08, 1.0, koyu); }
     } else if (a.tur === 'kamyon') {
-      parca(taban, 0, 1.05, -1.25, 0, 1.8, 1.3, 1.2, govde);
-      parca(taban, 0, 1.25, -1.86, 0, 1.6, 0.5, 0.04, cam);
-      parca(taban, 0, 0.55, 0.2, 0, 1.8, 0.25, 3.8, koyu);
-      parca(taban, 0, 1.45, 0.75, 0, 1.9, 1.6, 2.6, renk('#d9d0b8'));
-      for (const [x, z] of [[-0.85, -1.3], [0.85, -1.3], [-0.85, 0.4], [0.85, 0.4], [-0.85, 1.4], [0.85, 1.4]]) parca(taban, x, 0.38, z, tek, 0.3, 0.75, 0.75, koyu);
-      parca(taban, -0.6, 0.8, -1.86, 0, 0.3, 0.15, 0.04, far); parca(taban, 0.6, 0.8, -1.86, 0, 0.3, 0.15, 0.04, far);
+      // kamyon: kabin + şasi + brandalı kasa
+      parca(taban, 0, 1.25, -1.9, 0, 2.0, 1.6, 1.5, govde);
+      parca(taban, 0, 1.5, -2.66, 0, 1.8, 0.62, 0.04, cam);
+      for (const x of [-1.0, 1.0]) parca(taban, x, 1.55, -1.9, 0, 0.02, 0.55, 0.9, cam);
+      parca(taban, 0, 0.72, -2.68, 0, 1.6, 0.4, 0.06, krom);
+      parca(taban, 0, 0.48, -2.7, 0, 2.0, 0.2, 0.15, tamponR);
+      for (const x of [-0.75, 0.75]) { parca(taban, x, 0.78, -2.7, 0, 0.26, 0.16, 0.04, far); parca(taban, x * 1.45, 1.75, -2.55, 0, 0.06, 0.3, 0.12, koyu); }
+      parca(taban, 0, 0.6, 0.6, 0, 1.2, 0.25, 5.0, koyu);
+      parca(taban, 0, 1.0, 1.15, 0, 2.1, 0.12, 3.4, renk('#5a4632'));
+      for (const x of [-1.03, 1.03]) parca(taban, x, 1.35, 1.15, 0, 0.06, 0.6, 3.4, renk('#5a4632'));
+      parca(taban, 0, 1.35, 2.82, 0, 2.1, 0.6, 0.06, renk('#5a4632'));
+      parca(taban, 0, 2.0, 1.15, 0, 2.06, 0.9, 3.3, renk('#6b6b4a'));
+      sekil('silindir', taban, 0, 2.45, 1.15, Math.PI / 2, 2.06, 3.3, 0.7, renk('#6b6b4a'));
+      for (const [x, z] of [[-0.9, -1.9], [0.9, -1.9], [-0.9, 0.6], [0.9, 0.6], [-0.9, 1.7], [0.9, 1.7]]) teker(taban, x, 0.48, z, 0.96, 0.34, koyu, jant);
     } else if (a.tur === 'helikopter') {
-      parca(taban, 0, 1.0, 0, 0, 1.6, 1.4, 2.6, govde);
-      parca(taban, 0, 1.15, -1.32, 0, 1.3, 0.8, 0.06, cam);
-      parca(taban, 0, 1.35, 2.6, 0, 0.3, 0.3, 3.0, govde);
-      parca(taban, 0.2, 1.6, 4.0, (a.rotor || 0) * 1.3, 0.05, 1.2, 0.15, koyu);
-      parca(taban, -0.7, 0.12, 0, 0, 0.08, 0.08, 2.6, koyu); parca(taban, 0.7, 0.12, 0, 0, 0.08, 0.08, 2.6, koyu);
-      parca(taban, 0, 1.85, 0, 0, 0.15, 0.2, 0.15, koyu);
-      for (const ek of [0, Math.PI / 2]) { mm.set(taban); M.tasi(mm, 0, 1.97, 0); M.donY(mm, (a.rotor || 0) + ek); M.olcekle(mm, 7.5, 0.04, 0.28); BB.R.kutu(mm, koyu); }
+      // helikopter: yuvarlak gövde, cam kokpit, kuyruk, kızaklar, rotor
+      sekil('kure', taban, 0, 1.25, 0.1, 0, 1.9, 1.7, 3.6, govde);
+      sekil('kure', taban, 0, 1.4, -1.0, 0, 1.6, 1.3, 1.8, cam);
+      sekil('silindir', taban, 0, 1.45, 3.2, Math.PI / 2, 0.38, 3.4, 0.38, govde);
+      parca(taban, 0, 2.0, 4.75, 0, 0.08, 1.1, 0.6, govde);
+      parca(taban, 0, 1.45, 4.5, 0, 1.2, 0.06, 0.4, govde);
+      parca(taban, 0.18, 2.0, 4.9, (a.rotor || 0) * 1.3, 0.04, 1.3, 0.12, koyu);
+      for (const x of [-0.75, 0.75]) { sekil('silindir', taban, x, 0.1, 0.1, Math.PI / 2, 0.08, 3.0, 0.08, koyu); for (const z of [-0.7, 0.8]) sekil('silindir', taban, x * 0.8, 0.4, z, 0, 0.06, 0.6, 0.06, koyu, false, x > 0 ? -0.35 : 0.35); }
+      sekil('silindir', taban, 0, 2.15, 0.1, 0, 0.18, 0.5, 0.18, koyu);
+      parca(taban, 0, 1.98, 0.4, 0, 0.7, 0.25, 1.1, govde);
+      for (const ek of [0, Math.PI / 2]) { mm.set(taban); M.tasi(mm, 0, 2.42, 0.1); M.donY(mm, (a.rotor || 0) + ek); M.olcekle(mm, 8.5, 0.04, 0.3); BB.R.kutu(mm, koyu); }
     } else if (a.tur === 'motosiklet') {
-      parca(taban, 0, 0.7, 0, 0, 0.35, 0.35, 1.3, govde);
-      parca(taban, 0, 0.95, 0.25, 0, 0.32, 0.12, 0.6, koyu);
-      parca(taban, 0, 1.05, -0.62, 0, 0.75, 0.06, 0.06, renk('#888'));
-      parca(taban, 0, 0.35, -0.65, tek, 0.14, 0.7, 0.7, koyu); parca(taban, 0, 0.35, 0.6, tek, 0.14, 0.7, 0.7, koyu);
-      parca(taban, 0, 0.85, -0.82, 0, 0.18, 0.14, 0.05, far);
+      // motosiklet: jantlı tekerler, depo, sele, gidon, egzoz
+      teker(taban, 0, 0.36, -0.75, 0.72, 0.14, koyu, jant);
+      teker(taban, 0, 0.36, 0.72, 0.72, 0.16, koyu, jant);
+      parca(taban, 0, 0.62, 0, -0.1, 0.12, 0.12, 1.25, krom);
+      sekil('kure', taban, 0, 0.92, -0.2, 0, 0.34, 0.28, 0.6, govde);
+      parca(taban, 0, 0.92, 0.35, 0, 0.3, 0.1, 0.62, koyu);
+      parca(taban, 0, 0.62, 0.05, 0, 0.3, 0.32, 0.45, renk('#2a2a2a'));
+      sekil('silindir', taban, 0, 0.8, -0.65, -0.4, 0.06, 0.8, 0.06, krom);
+      sekil('silindir', taban, 0, 1.15, -0.55, 0, 0.04, 0.8, 0.04, koyu, false, Math.PI / 2);
+      sekil('kure', taban, 0, 0.98, -0.78, 0, 0.18, 0.18, 0.12, far);
+      sekil('silindir', taban, 0.2, 0.45, 0.45, Math.PI / 2 - 0.15, 0.09, 0.7, 0.09, krom);
+      parca(taban, 0, 0.78, 0.82, 0, 0.18, 0.06, 0.06, stop);
     } else {
-      parca(taban, 0, 0.1, 0, 0, 1.7, 0.6, 3.4, renk('#f2f2f2'));
-      if (a.surucu) { parca(taban, 0, 1.25, 0.4, 0, 1.2, 0.1, 1.1, renk('#c8102e')); }
-      parca(taban, 0, 0.32, 0, 0, 1.72, 0.12, 3.42, renk('#1d4fa3'));
-      parca(taban, 0, -0.1, -1.6, 0, 1.0, 0.4, 0.5, renk('#f2f2f2'));
-      parca(taban, 0, 0.75, 0.4, 0, 1.1, 0.7, 1.0, renk('#e8e8e8'));
-      parca(taban, 0, 0.8, -0.12, 0, 1.0, 0.35, 0.04, cam);
-      parca(taban, 0, 1.25, 0.4, 0, 1.2, 0.1, 1.1, renk('#c8102e'));
+      // sürat teknesi: sivri baş, kabin camı, dıştan takma motor
+      parca(taban, 0, 0.15, 0.3, 0, 1.8, 0.6, 3.0, renk('#f2f2f2'));
+      sekilY('kama', taban, 0, 0.15, -1.6, Math.PI, 1.8, 0.6, 0.8, renk('#f2f2f2'));
+      parca(taban, 0, 0.0, 0.3, 0, 1.82, 0.14, 3.02, renk('#1d4fa3'));
+      parca(taban, 0, 0.47, 0.3, 0, 1.6, 0.06, 2.6, renk('#c8b48a'));
+      sekilY('kama', taban, 0, 0.75, -0.4, 0, 1.4, 0.5, 0.35, cam);
+      parca(taban, 0, 0.7, 0.4, 0, 0.6, 0.45, 0.5, renk('#e8e8e8'));
+      parca(taban, 0, 0.55, 1.85, 0, 0.45, 0.7, 0.35, renk('#222222'));
+      if (a.surucu) parca(taban, 0, 1.25, 0.4, 0, 1.2, 0.1, 1.1, renk('#c8102e'));
     }
   }
 
@@ -1079,6 +1114,100 @@
     if (pivot) M.tasi(mm, 0, -sy / 2, 0);
     M.olcekle(mm, sx, sy, sz);
     BB.R.sekil(ad, mm, r);
+  }
+  function sekilY(ad, base, ox, oy, oz, ry, sx, sy, sz, r) {
+    mm.set(base); M.tasi(mm, ox, oy, oz); if (ry) M.donY(mm, ry); M.olcekle(mm, sx, sy, sz); BB.R.sekil(ad, mm, r);
+  }
+  // Tekerlek: x eksenine yatık silindir + jant
+  function teker(base, x, y, z, cap, gen, lastik, jant) {
+    sekil('silindir', base, x, y, z, 0, cap, gen, cap, lastik, false, Math.PI / 2);
+    sekil('silindir', base, x + Math.sign(x || 1) * 0.012, y, z, 0, cap * 0.55, gen + 0.01, cap * 0.55, jant, false, Math.PI / 2);
+  }
+  // ---------- Silah modelleri (gerçek ölçekli, ileri = -z, kabza başlangıçta) ----------
+  const PROFIL = {
+    M416: { L: 0.86, nam: 0.36, el: 'ray', dip: 'teleskop', sar: 'duz', ust: 'ray' },
+    'MPT-76': { L: 0.95, nam: 0.42, el: 'ray', dip: 'teleskop', sar: 'duz', ust: 'ray', kalin: 1.1 },
+    AKM: { L: 0.88, nam: 0.4, el: 'ahsap', dip: 'ahsap', sar: 'egik', ust: 'gaz' },
+    'SCAR-L': { L: 0.9, nam: 0.38, el: 'ray', dip: 'katlanir', sar: 'duz', ust: 'ray', kalin: 1.15 },
+    AUG: { L: 0.8, nam: 0.32, el: 'bullpup', dip: 'yok', sar: 'arka', ust: 'durbun' },
+    UZI: { L: 0.47, nam: 0.12, el: 'kisa', dip: 'katlanir', sar: 'kabza', ust: 'yok' },
+    Vector: { L: 0.6, nam: 0.14, el: 'vector', dip: 'katlanir', sar: 'kabza', ust: 'ray' },
+    UMP45: { L: 0.69, nam: 0.2, el: 'kisa', dip: 'katlanir', sar: 'duz', ust: 'ray' },
+    Kar98K: { L: 1.11, nam: 0.6, el: 'ahsapUzun', dip: 'ahsap', sar: 'yok', ust: 'surgu' },
+    M24: { L: 1.09, nam: 0.6, el: 'keskin', dip: 'keskin', sar: 'yok', ust: 'surgu' },
+    'KNT-76': { L: 1.1, nam: 0.55, el: 'ray', dip: 'teleskop', sar: 'duz', ust: 'ray', kalin: 1.15, ayak: 1 },
+    AWM: { L: 1.2, nam: 0.66, el: 'keskin', dip: 'keskin', sar: 'duz', ust: 'surgu', ayak: 1, kalin: 1.1 },
+    S686: { L: 1.0, nam: 0.55, el: 'cift', dip: 'ahsap', sar: 'yok', ust: 'yok' }
+  };
+  O.silahModel = function (base, k, ek, kapR, kapR2) {
+    const W = BB.SILAHLAR[k], P = PROFIL[k] || PROFIL.M416, ek2 = ek || {};
+    const ana = renk(kapR || W.renk), siyah = renk('#141414'), gri = renk('#2c2c2c'), ahsap = renk('#7a4a26'), metal = renk('#3d3d3d');
+    const kl = P.kalin || 1, onUc = -(P.L * 0.62), arka = P.L * 0.38;
+    const govUz = P.el === 'kisa' || P.el === 'vector' ? P.L * 0.55 : 0.36;
+    // alıcı gövde
+    if (P.el === 'bullpup') {
+      parca(base, 0, 0.0, -0.05, 0, 0.075 * kl, 0.13, 0.62, ana);
+      parca(base, 0, -0.02, -0.4, 0, 0.065, 0.09, 0.14, ana);
+      parca(base, 0, -0.1, -0.33, 0.25, 0.04, 0.12, 0.05, ana); // ön tutamak
+    } else if (P.el === 'vector') {
+      parca(base, 0, 0, -0.12, 0, 0.07, 0.12, govUz, ana);
+      sekilY('kama', base, 0, -0.09, -0.3, 0, 0.068, 0.09, 0.14, ana);
+    } else parca(base, 0, 0, -0.12, 0, 0.068 * kl, 0.1 * kl, govUz, ana);
+    if (kapR2) parca(base, 0, 0.052 * kl, -0.12, 0, 0.07 * kl, 0.014, govUz * 0.9, renk(kapR2));
+    // el kundağı
+    const elZ = -0.12 - govUz / 2, elU = Math.max(0.08, -onUc + elZ - P.nam);
+    if (P.el === 'ray') { parca(base, 0, -0.005, elZ - elU / 2, 0, 0.062 * kl, 0.085 * kl, elU, gri); for (let i = 0; i < 4; i++) parca(base, 0, 0.05 * kl, elZ - 0.02 - i * elU / 4, 0, 0.03, 0.012, 0.025, siyah); }
+    else if (P.el === 'ahsap') parca(base, 0, -0.01, elZ - elU / 2, 0, 0.066, 0.08, elU, ahsap);
+    else if (P.el === 'ahsapUzun') parca(base, 0, -0.025, elZ - 0.26, 0, 0.062, 0.075, 0.52, ahsap);
+    else if (P.el === 'keskin') parca(base, 0, -0.02, elZ - 0.2, 0, 0.075, 0.08, 0.4, ana);
+    else if (P.el === 'cift') parca(base, 0, -0.04, elZ - 0.15, 0, 0.07, 0.06, 0.3, ahsap);
+    // namlu
+    const namZ = onUc + P.nam / 2;
+    if (P.el === 'cift') { for (const x of [-0.018, 0.018]) sekil('silindir', base, x, 0.01, namZ - 0.05, Math.PI / 2, 0.034, P.nam + 0.1, 0.034, metal); }
+    else sekil('silindir', base, 0, 0.012, namZ, Math.PI / 2, 0.026 * kl, P.nam, 0.026 * kl, siyah);
+    if (ek2.namlu) sekil('silindir', base, 0, 0.012, onUc - 0.1, Math.PI / 2, 0.045, 0.2, 0.045, siyah);
+    else if (P.el !== 'cift') sekil('silindir', base, 0, 0.012, onUc + 0.02, Math.PI / 2, 0.036, 0.06, 0.036, siyah);
+    if (P.ust === 'gaz') sekil('silindir', base, 0, 0.055, elZ - elU / 2, Math.PI / 2, 0.022, elU, 0.022, metal);
+    // kabza
+    if (P.el !== 'bullpup') parca(base, 0, -0.1, 0.0, 0.3, 0.045, 0.13, 0.06, siyah);
+    else parca(base, 0, -0.1, -0.2, 0.3, 0.045, 0.13, 0.06, siyah);
+    // şarjör
+    const uz = ek2.sarjor ? 1.3 : 1;
+    if (P.sar === 'duz') parca(base, 0, -0.1 - 0.05 * uz, -0.16, 0.15, 0.045, 0.16 * uz, 0.08, siyah);
+    else if (P.sar === 'egik') { parca(base, 0, -0.11, -0.17, 0.15, 0.045, 0.12, 0.08, renk('#3b2a1a')); parca(base, 0, -0.21 - 0.03 * uz, -0.13, 0.55, 0.045, 0.12 * uz, 0.075, renk('#3b2a1a')); }
+    else if (P.sar === 'arka') parca(base, 0, -0.11 - 0.04 * uz, 0.08, 0.15, 0.045, 0.14 * uz, 0.075, siyah);
+    else if (P.sar === 'kabza') parca(base, 0, -0.2 - 0.04 * uz, 0.005, 0.3, 0.035, 0.1 * uz, 0.045, siyah);
+    // dipçik
+    if (P.dip === 'teleskop') { parca(base, 0, 0.0, 0.12, 0, 0.03, 0.03, 0.18, siyah); parca(base, 0, -0.02, 0.24, 0, 0.055, 0.12, 0.1, siyah); }
+    else if (P.dip === 'katlanir') { parca(base, 0, 0.0, govUz / 2 - 0.12 + 0.08, 0, 0.02, 0.06, 0.16, siyah); parca(base, 0, -0.02, govUz / 2 - 0.12 + 0.17, 0, 0.04, 0.1, 0.03, siyah); }
+    else if (P.dip === 'ahsap') { sekilY('kama', base, 0, -0.04, 0.15, Math.PI, 0.06, 0.12, 0.3, ahsap); parca(base, 0, -0.07, 0.15, 0, 0.06, 0.06, 0.3, ahsap); }
+    else if (P.dip === 'keskin') { parca(base, 0, -0.03, 0.16, 0, 0.065, 0.12, 0.3, ana); parca(base, 0, 0.04, 0.12, 0, 0.05, 0.03, 0.18, ana); parca(base, 0, -0.03, 0.315, 0, 0.07, 0.15, 0.03, siyah); }
+    // üst
+    if (P.ust === 'ray') parca(base, 0, 0.058 * kl, -0.12, 0, 0.035, 0.014, govUz * 0.95, siyah);
+    if (P.ust === 'surgu') { parca(base, 0.045, 0.02, 0.02, 0, 0.05, 0.015, 0.015, metal); sekil('kure', base, 0.075, 0.02, 0.02, 0, 0.025, 0.025, 0.025, metal); }
+    if (P.ayak) for (const x of [-0.03, 0.03]) sekil('silindir', base, x, -0.13, onUc + P.nam + 0.05, 0.35, 0.015, 0.22, 0.015, siyah);
+    // nişangâh
+    const zum = ek2.nisan === 'durbun4' || W.zum >= 4 || P.ust === 'durbun';
+    if (zum) { sekil('silindir', base, 0, 0.1, -0.14, Math.PI / 2, 0.045, 0.3, 0.045, siyah); sekil('silindir', base, 0, 0.1, -0.3, Math.PI / 2, 0.065, 0.06, 0.065, siyah); sekil('silindir', base, 0, 0.1, 0.02, Math.PI / 2, 0.055, 0.05, 0.055, siyah); for (const z of [-0.2, -0.07]) parca(base, 0, 0.07, z, 0, 0.025, 0.04, 0.02, siyah); }
+    else if (ek2.nisan) { parca(base, 0, 0.085, -0.13, 0, 0.045, 0.05, 0.08, gri); parca(base, 0, 0.1, -0.16, 0, 0.04, 0.03, 0.005, renk('#ff3030', 0.7)); }
+    else if (P.ust !== 'yok') { parca(base, 0, 0.075, 0.0, 0, 0.025, 0.035, 0.02, siyah); parca(base, 0, 0.06, onUc + 0.06, 0, 0.012, 0.05, 0.012, siyah); }
+    return { onUc, elZ: elZ - elU * 0.45 };
+  };
+  // Yerdeki eşyalar: PUBG'deki gibi yere yatık gerçek modeller
+  const esM = M.yeni();
+  function esyaCiz(e) {
+    const t = e.e.tur, yon = ((e.x * 7.3 + e.z * 3.1) % 6.28);
+    M.birim(esM); M.tasi(esM, e.x, e.y + 0.02, e.z); M.donY(esM, yon);
+    if (t === 'silah') { M.tasi(esM, 0, 0.05, 0); M.donZ(esM, Math.PI / 2); O.silahModel(esM, e.e.k, null); return; }
+    if (t === 'mermi') { parca(esM, 0, 0.09, 0, 0, 0.32, 0.18, 0.2, renk('#4b5a2e')); parca(esM, 0, 0.185, 0, 0, 0.1, 0.02, 0.06, renk('#c9a227')); parca(esM, 0, 0.1, -0.101, 0, 0.2, 0.06, 0.005, renk('#d4a017')); return; }
+    if (t === 'ilkyardim') { parca(esM, 0, 0.1, 0, 0, 0.36, 0.2, 0.24, renk('#eeeeee')); parca(esM, 0, 0.201, 0, 0, 0.16, 0.005, 0.05, renk('#d01818')); parca(esM, 0, 0.201, 0, 0, 0.05, 0.005, 0.16, renk('#d01818')); return; }
+    if (t === 'sargi') { for (const x of [-0.07, 0.07]) sekil('silindir', esM, x, 0.06, 0, 0, 0.12, 0.13, 0.12, renk('#f0e6d2'), false, Math.PI / 2); return; }
+    if (t === 'bomba') { sekil('kure', esM, 0, 0.08, 0, 0, 0.12, 0.15, 0.12, renk('#3b5323')); sekil('silindir', esM, 0, 0.17, 0, 0, 0.05, 0.05, 0.05, renk('#555555')); return; }
+    if (t === 'yelek') { parca(esM, 0, 0.06, 0, 0, 0.5, 0.12, 0.6, renk(e.e.n >= 3 ? '#2f3a28' : e.e.n === 2 ? '#3e4a2e' : '#556b2f')); parca(esM, 0, 0.13, -0.05, 0, 0.36, 0.03, 0.3, renk('#2a2a1e')); return; }
+    if (t === 'kask') { sekil('kure', esM, 0, 0.04, 0, 0, 0.3, 0.28, 0.34, renk(e.e.n >= 3 ? '#2b2f24' : e.e.n === 2 ? '#4a4f3a' : '#6b6b47')); return; }
+    if (t === 'benzin') { parca(esM, 0, 0.22, 0, 0, 0.17, 0.44, 0.34, renk('#c8102e')); sekil('silindir', esM, 0, 0.47, -0.12, 0, 0.05, 0.08, 0.05, renk('#222222')); parca(esM, 0, 0.47, 0.06, 0, 0.04, 0.04, 0.16, renk('#a00d24')); return; }
+    parca(esM, 0, 0.06, 0, 0, 0.26, 0.12, 0.18, renk(BB.ESYA_RENK[t] || '#4a4a6a'));
+    parca(esM, 0, 0.125, 0, 0, 0.16, 0.01, 0.1, renk('#9aa0b5'));
   }
   const kolM = M.yeni();
   // Omuzdan dirseğe iki parçalı kol: üst kol + ön kol + el
@@ -1129,12 +1258,8 @@
     if (d.silah && !d.emote) {
       kol(taban, 0.27, 1.55 + hy, -1.05, -0.75, 0.15, govde, ten);
       kol(taban, -0.27, 1.55 + hy, -1.25, -0.35, -0.35, govde, ten);
-      const W = BB.SILAHLAR[d.silah], L = W.sinif === 'keskin' ? 0.95 : W.sinif === 'smg' ? 0.5 : 0.75;
-      kolM.set(taban); M.tasi(kolM, 0.07, 1.36 + hy, -0.32); M.donX(kolM, d.pitch || 0);
-      parca(kolM, 0, 0, -L / 2 + 0.2, 0, 0.07, 0.13, L * 0.7, renk(W.renk));
-      sekil('silindir', kolM, 0, 0.02, -L + 0.05, Math.PI / 2, 0.04, L * 0.45, 0.04, siyah);
-      parca(kolM, 0, -0.12, -0.08, 0.2, 0.05, 0.16, 0.08, siyah);
-      parca(kolM, 0, -0.02, 0.18, 0, 0.06, 0.11, 0.2, renk(W.renk));
+      kolM.set(taban); M.tasi(kolM, 0.07, 1.36 + hy, -0.28); M.donX(kolM, d.pitch || 0);
+      O.silahModel(kolM, d.silah, null);
     } else {
       kol(taban, 0.29, 1.55 + hy, sagKol, -0.15, kolZ, govde, ten);
       kol(taban, -0.29, 1.55 + hy, solKol, -0.15, -kolZ, govde, ten);
@@ -1207,9 +1332,9 @@
     for (const e of O.esyalar) {
       if (Math.abs(e.x - p.x) > 60 || Math.abs(e.z - p.z) > 60) continue;
       e.t += dt;
-      M.birim(mm); M.tasi(mm, e.x, e.y + 0.3 + Math.sin(e.t * 2) * 0.06, e.z); M.donY(mm, e.t);
-      if (e.e.tur === 'silah') M.olcekle(mm, 0.12, 0.16, 0.8); else M.olcekle(mm, 0.32, 0.32, 0.32);
-      BB.R.kutu(mm, e.e.tur === 'blok' ? renk(BB.BLOK[e.e.id][5]) : e.e.tur === 'silah' ? renk(BB.SILAHLAR[e.e.k].renk) : renk(BB.ESYA_RENK[e.e.tur]));
+      const ed = Math.abs(e.x - p.x) + Math.abs(e.z - p.z);
+      if (ed < 26) esyaCiz(e);
+      else { M.birim(mm); M.tasi(mm, e.x, e.y + 0.08, e.z); M.donY(mm, (e.x * 7.3 + e.z * 3.1) % 6.28); if (e.e.tur === 'silah') M.olcekle(mm, 0.1, 0.12, 0.85); else M.olcekle(mm, 0.3, 0.18, 0.24); BB.R.kutu(mm, e.e.tur === 'silah' ? renk(BB.SILAHLAR[e.e.k].renk) : renk(BB.ESYA_RENK[e.e.tur] || '#555555')); }
     }
     for (const a of O.araclar) if (Math.hypot(a.x - p.x, a.z - p.z) < uzak + 6) {
       aracCiz(a);
@@ -1270,31 +1395,18 @@
         M.tasi(taban, BB.lerp(0.26, 0, nis), BB.lerp(-0.25, -0.14, nis) + sal - dol * 0.18, BB.lerp(-0.68, -0.5, nis) + p.geriTepme * 0.06);
         M.donX(taban, p.geriTepme * 0.08 - dol * 0.5);
         M.donZ(taban, dol * 0.4);
-        const L = W.sinif === 'keskin' ? 0.85 : W.sinif === 'smg' ? 0.45 : W.sinif === 'pompali' ? 0.72 : 0.62;
-        const kap = BB.Ilerleme.kaplama(), ana = renk(kap.renk || W.renk), siyah = renk('#121212'), gri = renk('#2a2a2a');
+        const kap = BB.Ilerleme.kaplama();
         const kk = p.kiyafet || BB.KIYAFETLER[0], kolR = renk(kk.govde), eldiven = renk('#3a3226');
-        // gövde (alıcı), el kundağı, dipçik, kabza
-        parca(taban, 0, 0, -0.18, 0, 0.065, 0.1, 0.42, ana);
-        parca(taban, 0, -0.005, -0.18 - L * 0.45, 0, 0.06, 0.085, L * 0.5, gri);
-        parca(taban, 0, -0.01, 0.12, 0, 0.055, 0.1, 0.22, ana);
-        parca(taban, 0, -0.1, -0.02, 0.3, 0.045, 0.13, 0.06, siyah);
-        if (kap.ikinci) parca(taban, 0, 0.05, -0.18, 0, 0.067, 0.012, 0.4, renk(kap.ikinci));
-        // namlu (silindir)
-        sekil('silindir', taban, 0, 0.015, -0.2 - L * 0.75, Math.PI / 2, 0.028, L * 0.5, 0.028, siyah);
         const ek = w.ek || {};
-        if (ek.namlu) sekil('silindir', taban, 0, 0.015, -0.25 - L * 1.05, Math.PI / 2, 0.045, 0.22, 0.045, siyah);
-        // şarjör
-        parca(taban, 0, -0.13, -0.24, 0.22, 0.045, ek.sarjor ? 0.2 : 0.15, 0.075, siyah);
-        // nişangâh / dürbün
-        if (ek.nisan === 'durbun4' || W.zum >= 4) sekil('silindir', taban, 0, 0.1, -0.2, Math.PI / 2, 0.055, 0.28, 0.055, siyah);
-        else if (ek.nisan) parca(taban, 0, 0.08, -0.15, 0, 0.04, 0.05, 0.08, gri);
-        else parca(taban, 0, 0.07, -0.05, 0, 0.02, 0.04, 0.03, siyah);
+        M.tasi(taban, 0.02, -0.02, -0.06);
+        const sm = O.silahModel(taban, w.k, ek, kap.renk, kap.ikinci);
+        const L = -sm.onUc;
         // eller ve kollar
-        sekil('kure', taban, 0, -0.07, 0.02, 0, 0.085, 0.09, 0.11, eldiven);
-        sekil('silindir', taban, 0.04, -0.13, 0.3, 0.9, 0.085, 0.4, 0.085, kolR);
-        sekil('kure', taban, -0.02, -0.06, -0.33, 0, 0.085, 0.08, 0.11, eldiven);
-        sekil('silindir', taban, -0.1, -0.13, -0.12, 1.1, 0.085, 0.42, 0.085, kolR, false, -0.5);
-        if (p.geriTepme > 0.7) parca(taban, 0, 0.02, -L - 0.08, 0, 0.08, 0.08, 0.08, renk('#ffd27a', 1), false);
+        sekil('kure', taban, 0, -0.08, 0.03, 0, 0.085, 0.09, 0.11, eldiven);
+        sekil('silindir', taban, 0.04, -0.14, 0.3, 0.9, 0.085, 0.4, 0.085, kolR);
+        sekil('kure', taban, -0.01, -0.06, sm.elZ, 0, 0.085, 0.08, 0.12, eldiven);
+        sekil('silindir', taban, -0.12, -0.15, sm.elZ + 0.22, 1.1, 0.085, 0.42, 0.085, kolR, false, -0.5);
+        if (p.geriTepme > 0.7) { sekil('kure', taban, 0, 0.012, -L - 0.12, 0, 0.1, 0.1, 0.16, renk('#ffd27a', 1)); sekil('kure', taban, 0, 0.012, -L - 0.08, 0, 0.16, 0.05, 0.05, renk('#fff0b0', 1)); }
       }
       BB.R.varlikBitir();
     }

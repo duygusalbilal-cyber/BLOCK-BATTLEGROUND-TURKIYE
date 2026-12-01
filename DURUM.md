@@ -1,4 +1,6 @@
-# Geliştirme Durumu — v0.9
+# Geliştirme Durumu — v0.10
+
+> v0.10: Evler (ve sanayi binası) blok yerine gerçek bina modeli olarak çizilir; çarpışma görünmez gövdeyle yapılır. Her silahın ayrı modeli, yerdeki eşyaların gerçek modelleri ve yeni araç modelleri eklendi. Hâlâ blokla yapılan yapılar: kale, han, antik kent, köprüler, liman, yeraltı şehri, traverten.
 
 > v0.9: İnşa sistemi tamamen kaldırıldı (blok kırma/koyma, üretim, sandık, Serbest İnşa). Yerine Eğitim Alanı geldi. Görünüm PUBG Mobile'a yaklaştırıldı: yol şeritleri, kaya modeli peribacaları, model helikopter pisti, 64 px dokular, gökyüzü geçişi, yuvarlak asker ve silah modelleri.
 
