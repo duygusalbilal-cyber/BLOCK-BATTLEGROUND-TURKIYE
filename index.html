@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b1528">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="Block Battleground: Türkiye — Türkiye'nin 81 ilinde geçen blok tabanlı hayatta kalma ve Battle Royale oyunu (erken prototip).">
+<meta name="description" content="Block Battleground: Türkiye — Türkiye'nin 81 ilinde ve gerçek coğrafyasında geçen Battle Royale oyunu (erken prototip).">
 <title>Block Battleground: Türkiye</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="simge.svg" type="image/svg+xml">
@@ -20,13 +20,13 @@
 
 <!-- ANA MENÜ / LOBİ -->
 <div id="ekran-ana" class="ekran gizli">
-  <header class="logo"><h1>BLOCK BATTLEGROUND<span>TÜRKİYE</span></h1><p><b id="il-sayisi">81</b> il · <b id="ilce-sayisi">0</b> ilçe · 7 bölge · blok tabanlı Battle Royale</p></header>
+  <header class="logo"><h1>BLOCK BATTLEGROUND<span>TÜRKİYE</span></h1><p><b id="il-sayisi">81</b> il · <b id="ilce-sayisi">0</b> ilçe · 7 bölge · gerçek coğrafya · Battle Royale</p></header>
   <div id="etkinlik-bant"></div>
   <div id="mobil-ipucu" class="gizli"></div>
   <button id="btn-tamekran" class="gizli">⛶ Tam ekran</button>
   <nav class="ana-menu">
     <div id="harita-kart" class="harita-kart" role="button" tabindex="0"></div>
-    <div class="secim"><button data-mod="br">Battle Royale</button><button data-mod="dereceli">Dereceli</button><button data-mod="insa">Serbest İnşa</button></div>
+    <div class="secim"><button data-mod="br">Battle Royale</button><button data-mod="dereceli">Dereceli</button><button data-mod="egitim">Eğitim Alanı</button></div>
     <div class="secim" id="takim-secim"><button data-takim="1">Solo</button><button data-takim="2">İkili</button><button data-takim="4">Takım</button></div>
     <button id="btn-oyna" class="buyuk">OYNA</button>
     <div class="dortlu"><button id="btn-magaza">🛒 Mağaza</button><button id="btn-bp">🎖 Pass<i id="bp-rozet"></i></button><button id="btn-gorev">📋 Görev<i id="gorev-rozet"></i></button><button id="btn-lig">🏆 Lig</button></div>
@@ -66,22 +66,20 @@
     <h3>Bilgisayar</h3>
     <ul>
       <li><b>W A S D</b> hareket · <b>Shift</b> koş · <b>Boşluk</b> zıpla / yüz</li>
-      <li><b>Sol tık</b> ateş et (inşa modunda blok kır, basılı tut) · <b>Sağ tık</b> nişan al (inşa modunda blok koy)</li>
-      <li><b>R</b> şarjör · <b>1 / 2</b> silah · <b>Tekerlek</b> silah ya da blok değiştir</li>
-      <li><b>B</b> silah / inşa modu · <b>G</b> el bombası · <b>H</b> tedavi · <b>E</b> al, sandık aç, canlandır</li>
+      <li><b>Sol tık</b> ateş et · <b>Sağ tık</b> nişan al (dürbün)</li>
+      <li><b>R</b> şarjör · <b>1 / 2</b> ya da <b>Tekerlek</b> silah değiştir</li>
+      <li><b>G</b> el bombası · <b>H</b> tedavi · <b>E</b> al, araca bin, canlandır</li>
       <li><b>Tab</b> envanter ve üretim · <b>M</b> büyük harita · <b>T</b> hızlı mesaj · <b>P / Esc</b> duraklat</li>
-      <li>Serbest inşa modunda <b>F</b> uçuş, <b>Ctrl / C</b> alçal</li>
       <li>Araçlar: yanına gidip <b>E</b> ile bin/in · <b>W A S D</b> sür · <b>Boşluk</b> fren · Helikopterde <b>Boşluk</b> yüksel, <b>Shift / C</b> alçal</li>
     </ul>
     <h3>Telefon</h3>
     <ul>
       <li>Ekranın sol tarafı: sanal kol ile hareket (sonuna kadar itince koşarsın)</li>
       <li>Sağ taraf: parmağını kaydırarak bak. Ateş düğmesini basılı tutarken de nişanı kaydırabilirsin</li>
-      <li>⛏/▣ düğmesi silah ve inşa modu arasında geçiş yapar</li>
       <li>Araca yaklaşınca <b>BİN</b>, inmek için <b>İN</b>. Helikopterde ⬆ yüksel, ⬇ alçal</li>
     </ul>
-    <h3>İnşa ve hayatta kalma</h3>
-    <p>İnşa modunda blok kırarak kaynak toplar, siper ve üs kurarsın. Envanterdeki <b>Üretim</b> bölümünden kütükten tahta, taştan kesme taş, kumdan cam, topraktan kerpiç, yapraktan sargı bezi üretebilirsin. El bombaları blokları yıkar.</p>
+    <h3>Eğitim Alanı</h3>
+    <p>Rakip ve güvenli bölge olmadan bütün silahları, eklentileri ve araçları deneyebileceğin alan. Mermi sınırsızdır.</p>
     <h3>Takım</h3>
     <p>İkili ve Takım modlarında takım arkadaşların yapay zekâdır. Hızlı mesajla komut verebilirsin: <i>Buraya gelin, Bu bölgeyi savunun, Hedefe ilerleyin</i>. Canın biterse yere düşersin; arkadaşın gelip seni canlandırır. Sen de yere düşen arkadaşını E (telefonda AL) basılı tutarak canlandırabilirsin.</p>
   </div>
@@ -91,13 +89,12 @@
 <div id="ekran-durum" class="ekran gizli sayfa">
   <div class="ust"><button class="geri">◀ Geri</button><h2>Geliştirme Durumu</h2></div>
   <div class="metin">
-    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.8)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
+    <p>Bu sürüm, tarayıcıda çalışan oynanabilir bir <b>erken prototiptir (v0.9)</b>. Hiçbir özellik çalışıyormuş gibi gösterilmez; aşağıdaki liste dürüst durum özetidir. Ayrıntılar için depodaki <code>DURUM.md</code> dosyasına bakın.</p>
     <h3>✅ Çalışan</h3>
     <ul>
       <li>81 ilin tamamı ve 127 öne çıkan ilçe ayrı haritalar olarak oynanabilir; il/ilçe araması</li>
       <li>🌍 Gerçek coğrafya: uydu yükseklik verisi + OpenStreetMap köyler, yollar, ormanlar, dereler (internet gerekir)</li>
       <li>Mobil: düğme boyutu, sol ateş düğmesi, otomatik ateş, jiroskopla nişan, tam ekran</li>
-      <li>Blok kırma/koyma, kaynak toplama, üretim, sandıklar, el bombasıyla yapı hasarı</li>
       <li>Battle Royale: uçaktan atlama, paraşüt, ganimet, 8 aşamalı daralan bölge, ikmal paketi, 13 silah, zırh, ilk yardım</li>
       <li>Haritaya göre boyut, süre ve oyuncu sayısı: ilçe ~10 dk / 32, orta il ~15 dk / 48, büyük il ~20 dk / 60 oyuncu</li>
       <li>Yapay zekâ rakipler; İkili/Takım modunda bot takım arkadaşları, canlandırma, hızlı mesaj komutları</li>
@@ -162,7 +159,6 @@
   <div id="bildirim"></div>
   <div id="nisangah"></div>
   <div id="isabet"></div>
-  <div id="kazma"></div>
   <div id="hasar-yon"></div>
   <div id="durbun"></div>
   <div id="istem"></div>
@@ -185,8 +181,6 @@
   <button data-b="nisan" class="d-nisan">🎯</button>
   <button data-b="zipla" class="d-zipla">⤒</button>
   <button data-b="sarjor" class="d-sarjor">R</button>
-  <button data-b="mod" class="d-mod">⛏/▣</button>
-  <button data-b="koy" class="d-koy">▣</button>
   <button data-b="bomba" class="d-bomba">💣</button>
   <button data-b="tedavi" class="d-tedavi">✚</button>
   <button data-b="al" class="d-al">AL</button>

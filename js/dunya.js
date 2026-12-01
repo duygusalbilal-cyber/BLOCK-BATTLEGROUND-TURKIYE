@@ -28,7 +28,7 @@
   const UVK = [[0, 1], [1, 1], [1, 0], [0, 0]];
   const PAY = [0.8, 0.8, 1, 0.55, 0.7, 0.7];
   const AOK = [0.45, 0.65, 0.82, 1];
-  const EPS = 0.5 / 256, US = 1 / 16;
+  const EPS = 0.75 / 1024, US = 1 / 16;
   // Yumuşatılan doğal zemin blokları (PUBG tarzı eğimli arazi)
   const DOGAL = new Uint8Array(64);
   [B.CIMEN, B.TOPRAK, B.KUM, B.KAR, B.BOZKIR, B.KURU, B.TAS, B.ASFALT].forEach(b => { DOGAL[b] = 1; });
@@ -36,10 +36,10 @@
   const ISIK = (() => { const l = Math.hypot(0.4, 0.85, 0.35); return [0.4 / l, 0.85 / l, 0.35 / l]; })();
 
   const STIL = {
-    ahsap: { duvar: B.KOYUAHSAP, kose: B.KUTUK, taban: B.TAS, cati: 'kiremit' },
+    ahsap: { duvar: B.KOYUAHSAP, kose: B.KOYUAHSAP, taban: B.TAS, cati: 'kiremit' },
     tugla: { duvar: B.TUGLA, kose: B.KESME, taban: B.KESME, cati: 'kiremit' },
     beyaz: { duvar: B.BADANA, kose: B.BADANA, taban: B.TAS, cati: 'kiremit' },
-    kerpic: { duvar: B.KERPIC, kose: B.KUTUK, taban: B.TAS, cati: 'duz', catiBlok: B.TOPRAK },
+    kerpic: { duvar: B.KERPIC, kose: B.KERPIC, taban: B.TAS, cati: 'duz', catiBlok: B.TOPRAK },
     tas_dogu: { duvar: B.KESME, kose: B.TAS, taban: B.TAS, cati: 'duz', catiBlok: B.KESME },
     tas_gd: { duvar: B.MARDIN, kose: B.MARDIN, taban: B.MARDIN, cati: 'duz', catiBlok: B.MARDIN },
     modern: { duvar: B.BETON, kose: B.BETON, taban: B.BETON, cati: 'duz', catiBlok: B.BETON }
@@ -103,7 +103,8 @@
       const r = BB.rng(seed); this.r = r;
       const nz = new BB.Gurultu(seed);
       this.v.fill(0); this.dolu.fill(0);
-      this.loot = []; this.sandiklar = []; this.yerler = []; this.gizli = null; this.agaclar = []; this.catilar = []; this.bozuk.fill(0);
+      this.loot = []; this.sandiklar = []; this.yerler = []; this.gizli = null; this.agaclar = []; this.catilar = []; this.yolCizgileri = []; this.pistler = []; this.bozuk.fill(0);
+      this.renkGur = new BB.Gurultu(seed ^ 77);
 
       let amp = P.genlik, base = P.taban; const sc = P.olcek;
       if (f.dag) amp *= 1.35;
@@ -210,11 +211,9 @@
         const k = z * S + x, h = this.zem[k] - 1;
         if (G.su[k] && h > SU) { this.koy(x, h, z, B.SU); this.koy(x, h - 1, z, B.KUM); this.dolu[k] = 1; }
       }
-      for (let z = 0; z < S; z++) for (let x = 0; x < S; x++) {
-        const k = z * S + x, h = this.zem[k] - 1;
-        if (!G.yol[k] || G.su[k] || h <= SU || this.al(x, h, z) === B.SU) continue;
-        this.koy(x, h, z, G.yol[k] === 1 ? B.ASFALT : B.TOPRAK); this.dolu[k] = 1;
-      }
+      // yollar: araziyi izleyen şeritler (gerçek güzergâh)
+      this.yolCizgileri = G.yolCizgileri || [];
+      for (let k = 0; k < S * S; k++) if (G.yol[k]) this.dolu[k] = 1;
       this.ustGuncelle();
       const evKur = (cx, cz, sehir) => {
         const w = 5, d = 5, x0 = Math.round(cx) - 2, z0 = Math.round(cz) - 2;
@@ -278,19 +277,17 @@
         }
       }
     }
+    // PUBG'deki gibi sandık bloğu yok: değerli ganimet yere bırakılır
     sandikKoy(x, y, z, nadir) {
-      this.koy(x, y, z, B.SANDIK);
-      this.sandiklar.push({ x, y, z, nadir: nadir || 0 });
+      this.loot.push({ x: x + 0.5, y, z: z + 0.5, nadir: Math.min(2, (nadir || 0) + 1) });
     }
 
     yollar(blok) {
-      const c = S >> 1;
-      for (let i = 4; i < S - 4; i++) for (let w = -1; w <= 1; w++) {
-        for (const [x, z] of [[i, c + w], [c + w, i]]) {
-          const y = this.ust[z * S + x];
-          if (y > SU && this.al(x, y, z) !== B.SU) { this.koy(x, y, z, blok); this.dolu[z * S + x] = 1; }
-        }
-      }
+      // Yollar blok değil, araziyi izleyen asfalt/toprak şeritlerdir (PUBG tarzı)
+      const c = (S >> 1) + 0.5, gen = blok === B.ASFALT ? 4 : 2.6;
+      this.yolCizgileri.push({ p: [[4, c], [S - 4, c]], w: gen, tile: blok === B.ASFALT ? 'yol' : 'toprak' });
+      this.yolCizgileri.push({ p: [[c, 4], [c, S - 4]], w: gen, tile: blok === B.ASFALT ? 'yol' : 'toprak' });
+      for (let i = 4; i < S - 4; i++) for (let w = -2; w <= 2; w++) for (const [x, z] of [[i, (S >> 1) + w], [(S >> 1) + w, i]]) this.dolu[z * S + x] = 1;
       this.yerler.push({ ad: 'Merkez Kavşak', x: c, z: c });
     }
 
@@ -388,18 +385,13 @@
         const x = 12 + Math.floor(r() * (S - 24)), z = 12 + Math.floor(r() * (S - 24)), k = z * S + x;
         if (this.ust[k] <= SU + 1 || this.dolu[k]) continue;
         const g = this.ust[k], ht = 7 + Math.floor(r() * 10), rb = 2 + r() * 1.8;
-        for (let dy = -2; dy < ht; dy++) {
-          const rr = rb * (1 - Math.max(0, dy) / ht) + 0.7, ri = Math.ceil(rr);
-          for (let dz = -ri; dz <= ri; dz++) for (let dx = -ri; dx <= ri; dx++) if (dx * dx + dz * dz <= rr * rr) this.koy(x + dx, g + dy, z + dz, B.TUF);
+        // görünmez çarpışma gövdesi + pürüzsüz kaya modeli
+        for (let dy = 0; dy < ht; dy++) {
+          const rr = rb * (1 - dy / ht) + 0.3, ri = Math.ceil(rr);
+          for (let dz = -ri; dz <= ri; dz++) for (let dx = -ri; dx <= ri; dx++) if (dx * dx + dz * dz <= rr * rr && !this.al(x + dx, g + 1 + dy, z + dz)) this.koy(x + dx, g + 1 + dy, z + dz, B.KAYA);
         }
-        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let dy = 0; dy < 2; dy++) this.koy(x + dx, g + ht + dy, z + dz, B.TAS);
-        if (rb > 3 && ht > 10) { // içi oyulmuş kaya oda
-          this.kutuDoldur(x - 1, g + 1, z - 1, x + 1, g + 3, z + 1, 0);
-          this.kutuDoldur(x + 2, g + 1, z, x + 4, g + 2, z, 0);
-          this.loot.push({ x: x + 0.5, y: g + 1, z: z + 0.5, nadir: 1 });
-        }
+        this.agaclar.push({ tur: 'peri', x: x + 0.5, z: z + 0.5, y: this.hf[k] - 0.6, h: ht + 1, r: rb, o: 0.9 + r() * 0.15, a: r() * 6.28 });
         this.isaretle(x - 4, z - 4, 9, 9, 0, true);
-        for (let dz = -4; dz <= 4; dz++) for (let dx = -4; dx <= 4; dx++) if (dx * dx + dz * dz <= (rb + 1) * (rb + 1)) this.bozuk[BB.clamp(z + dz, 0, S - 1) * S + BB.clamp(x + dx, 0, S - 1)] = 1;
         if (!ilk) ilk = { x, z };
       }
       if (ilk) this.yerler.push({ ad: 'Peribacaları', x: ilk.x, z: ilk.z });
@@ -540,7 +532,7 @@
         for (let y = 1; y <= yuk; y++) {
           if (!kenar) { this.koy(x, g + y, z, (y % 4 === 0 && y < yuk) ? B.TAHTA : 0); continue; }
           const pen = (y % 4 === 2 || y % 4 === 3) && !kose && ((dx + dz) % 3 === 1);
-          this.koy(x, g + y, z, kose ? M.kose : pen ? B.CAM : (stil === 'ahsap' && y === 1 ? B.TAS : M.duvar));
+          this.koy(x, g + y, z, kose ? M.kose : pen ? B.CAM : M.duvar);
         }
       }
       // kat arası merdiven
@@ -683,7 +675,7 @@
       }
       g.putImageData(img, 0, 0);
       g.fillStyle = 'rgba(30,70,30,0.85)';
-      for (const t of this.agaclar) { if (t.tur === 'cali') continue; g.beginPath(); g.arc(t.x, t.z, t.tur === 'kozalakli' ? 1.4 : 1.8, 0, 7); g.fill(); }
+      for (const t of this.agaclar) { if (t.tur === 'cali' || t.tur === 'peri') continue; g.beginPath(); g.arc(t.x, t.z, t.tur === 'kozalakli' ? 1.4 : 1.8, 0, 7); g.fill(); }
       this.harita = c;
     }
 
@@ -754,10 +746,18 @@
         if (egim > 1.25 && (tile === 'cimen_ust' || tile === 'kuruot_ust' || tile === 'kuru' || tile === 'toprak')) tile = 'tas';
         const ti = BB.TILE[tile], u0 = (ti % 16) / 16 + EPS, v0 = Math.floor(ti / 16) / 16 + EPS, us = US - 2 * EPS;
         const nx = (a + c - bb - d) / 2, nz = (a + bb - c - d) / 2, l = Math.hypot(nx, 1, nz);
-        const sh = 0.6 + 0.45 * Math.max(0, (nx * ISIK[0] + ISIK[1] + nz * ISIK[2]) / l);
-        const P = [[x, c, z + 1, 0, 1], [x + 1, d, z + 1, 1, 1], [x + 1, bb, z, 1, 0], [x, a, z, 0, 0]];
+        const renkK = 0.88 + 0.22 * this.renkGur.f2(x * 0.06, z * 0.06, 3);
+        const sh = (0.6 + 0.45 * Math.max(0, (nx * ISIK[0] + ISIK[1] + nz * ISIK[2]) / l)) * renkK;
+        const hs = ((x * 73856093) ^ (z * 19349663)) >>> 0, fu = hs & 1, fv = (hs >> 1) & 1;
+        const P = [[x, c, z + 1, fu, 1 - fv], [x + 1, d, z + 1, 1 - fu, 1 - fv], [x + 1, bb, z, 1 - fu, fv], [x, a, z, fu, fv]];
         const sira = Math.abs(a - d) > Math.abs(bb - c) ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3];
         for (const i of sira) { const q = P[i]; TO.ekle(q[0], q[1], q[2], u0 + q[3] * us, v0 + q[4] * us, sh); }
+      }
+      for (const yol of this.yolCizgileri) this.yolAgi(yol, p);
+      for (const ps of this.pistler) if (Math.floor(ps.x / CH) === p.cx && Math.floor(ps.z / CH) === p.cz) {
+        const ti = BB.TILE.pist, u0 = (ti % 16) / 16 + EPS, v0 = Math.floor(ti / 16) / 16 + EPS, us = US - 2 * EPS, y = ps.y + 0.06, r = 3.5;
+        const Q = [[ps.x - r, y, ps.z + r, 0, 1], [ps.x + r, y, ps.z + r, 1, 1], [ps.x + r, y, ps.z - r, 1, 0], [ps.x - r, y, ps.z - r, 0, 0]];
+        for (const i of [0, 1, 2, 0, 2, 3]) TO.ekle(Q[i][0], Q[i][1], Q[i][2], u0 + Q[i][3] * us, v0 + Q[i][4] * us, 1);
       }
       for (const c of this.catilar) if (Math.floor((c.x0 + c.x1) / 2 / CH) === p.cx && Math.floor((c.z0 + c.z1) / 2 / CH) === p.cz) this.catiAgi(c);
       for (const t of this.agaclar) if (Math.floor(t.x / CH) === p.cx && Math.floor(t.z / CH) === p.cz) this.agacAgi(t);
@@ -777,6 +777,35 @@
         for (const [q, u, v] of [[b1, ub, 1], [b0, ua, 1], [t0, ua, 0], [b1, ub, 1], [t0, ua, 0], [t1, ub, 0]]) TO.ekle(q[0], q[1], q[2], u, v0 + EPS + v * us, s);
         if (alt && r0 > 0) { const sa = isik(0, -1, 0) + 0.15; for (const q of [[cx, y0, cz], b0, b1]) TO.ekle(q[0], q[1], q[2], u0 + 0.02, v0 + 0.02, sa); }
         if (ust && r1 > 0) { const su = isik(0, 1, 0); for (const q of [[cx, y1, cz], t1, t0]) TO.ekle(q[0], q[1], q[2], u0 + 0.02, v0 + 0.02, su); }
+      }
+    }
+    // Arazi yüzeyinin her noktadaki yüksekliği (yol ve modeller için)
+    yuzey(px, pz) {
+      const h = this.yumusakYukseklik(px, pz);
+      if (h !== null) return h;
+      const x = BB.clamp(Math.floor(px), 0, S - 1), z = BB.clamp(Math.floor(pz), 0, S - 1);
+      return this.zem[z * S + x];
+    }
+    // Araziyi izleyen yol şeridi (yalnızca bu parçadaki bölümler)
+    yolAgi(yol, p) {
+      const ti = BB.TILE[yol.tile], u0 = (ti % 16) / 16 + EPS, v0 = Math.floor(ti / 16) / 16 + EPS, us = US - 2 * EPS;
+      const x0 = p.cx * CH, z0 = p.cz * CH;
+      for (let i = 1; i < yol.p.length; i++) {
+        const [ax, az] = yol.p[i - 1], [bx, bz] = yol.p[i];
+        const L = Math.hypot(bx - ax, bz - az); if (L < 0.01) continue;
+        const n = Math.max(1, Math.ceil(L / 1.5)), dx = (bx - ax) / L, dz = (bz - az) / L, wx = -dz * yol.w / 2, wz = dx * yol.w / 2;
+        for (let j = 0; j < n; j++) {
+          const t0 = j / n, t1 = (j + 1) / n;
+          const px0 = ax + (bx - ax) * t0, pz0 = az + (bz - az) * t0, px1 = ax + (bx - ax) * t1, pz1 = az + (bz - az) * t1;
+          const mx = (px0 + px1) / 2, mz = (pz0 + pz1) / 2;
+          if (mx < x0 || mx >= x0 + CH || mz < z0 || mz >= z0 + CH) continue;
+          const C = [[px0 - wx, pz0 - wz, 0, 0], [px0 + wx, pz0 + wz, 1, 0], [px1 + wx, pz1 + wz, 1, 1], [px1 - wx, pz1 - wz, 0, 1]].map(q => [q[0], this.yuzey(q[0], q[1]) + 0.12, q[1], q[2], q[3]]);
+          if (C.some(q => q[1] < SU + 1.1)) continue;
+          // yüzün yukarı bakması için sarım yönünü kontrol et
+          const e1 = [C[1][0] - C[0][0], C[1][2] - C[0][2]], e2 = [C[2][0] - C[0][0], C[2][2] - C[0][2]];
+          const yukari = e1[1] * e2[0] - e1[0] * e2[1] > 0;
+          for (const k of yukari ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) TO.ekle(C[k][0], C[k][1], C[k][2], u0 + C[k][3] * us, v0 + C[k][4] * us, 0.95);
+        }
       }
     }
     ucgen(p0, p1, p2, tile, s) {
@@ -808,6 +837,12 @@
     }
     agacAgi(t) {
       const { x, y, z, h, o, a } = t;
+      if (t.tur === 'peri') {
+        this.prizma(x, z, t.r + 0.6, 0.55, y, y + h, 11, 'tuf', o, false, false, a);
+        this.prizma(x, z, 0.55, 1.5, y + h - 0.1, y + h + 0.5, 9, 'tas', o, true, false, a);
+        this.prizma(x, z, 1.5, 0.15, y + h + 0.5, y + h + 1.3, 9, 'tas', o, false, true, a);
+        return;
+      }
       if (t.tur === 'cali') {
         this.prizma(x, z, 0.35, 0.85, y - 0.15, y + h * 0.55, 7, 'cali_duz', o, false, false, a);
         this.prizma(x, z, 0.85, 0.25, y + h * 0.55, y + h, 7, 'cali_duz', o, false, true, a);
@@ -925,11 +960,8 @@
         if (dx * dx + dy * dy + dz * dz > R * R) continue;
         const x = Math.floor(cx) + dx, y = Math.floor(cy) + dy, z = Math.floor(cz) + dz;
         const b = this.al(x, y, z);
-        if (!b || b === B.ANAKAYA || b === B.SU || y < 1) continue;
-        if (b === B.SANDIK) continue;
-        if (b === B.GOVDE) { this.agacKes(x, z); continue; }
+        if (b !== B.CAM) continue; // arazi ve yapılar yıkılmaz, yalnızca camlar kırılır
         this.koy(x, y, z, 0);
-        this.bozuk[z * S + x] = 1;
         this.parcaKirlet(x, z);
       }
       for (let dz = -ri; dz <= ri; dz++) for (let dx = -ri; dx <= ri; dx++) {

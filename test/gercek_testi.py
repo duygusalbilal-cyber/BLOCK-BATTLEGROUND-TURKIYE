@@ -67,7 +67,7 @@ with sync_playwright() as p:
         kuzeyDeniz: D.zem[5 * D.S + 96] - 1 < D.SU, guneyKara: D.zem[185 * D.S + 96] - 1 > D.SU, dikey: D.gercek.dikey.toFixed(1) }; }''')
     print('Gerçek Akçakoca:', s)
     pg.evaluate('''() => { const O = BB.O, p = O.oyuncu; p.ucakta = false; p.parasut = false; O.gun = 0.42; O.havaAktif = false;
-      const D = O.dunya; p.x = 100; p.z = 150; p.y = D.zem[150 * D.S + 100] + 25; p.kamY = p.y + 1.6; p.yaw = 0; p.pitch = -0.35; p.ucus = true; p.sinirsiz = true; }''')
+      const D = O.dunya; p.x = 100; p.z = 150; p.y = D.zem[150 * D.S + 100] + 25; p.kamY = p.y + 1.6; p.yaw = 0; p.pitch = -0.35; p.parasut = true; p.vy = 0; p.hp = 1e9; }''')
     pg.wait_for_timeout(2000); pg.screenshot(path=os.path.join(CIKTI, 'gercek_akcakoca.png'))
     pg.evaluate('BB.Girdi.tus.KeyM = false'); pg.keyboard.press('KeyM'); pg.wait_for_timeout(600)
     pg.screenshot(path=os.path.join(CIKTI, 'gercek_harita.png'))

@@ -74,8 +74,8 @@
     { id: 'mac3', ad: '3 maç oyna', olay: 'mac', hedef: 3, jeton: 40, xp: 200 },
     { id: 'oldur5', ad: '5 düşmanı etkisiz hâle getir', olay: 'oldurme', hedef: 5, jeton: 50, xp: 250 },
     { id: 'yol', ad: 'Araçla 800 m yol git', olay: 'yol', hedef: 800, jeton: 40, xp: 200 },
-    { id: 'blok20', ad: '20 blok yerleştir', olay: 'blok', hedef: 20, jeton: 30, xp: 150 },
-    { id: 'sandik2', ad: '2 sandık aç', olay: 'sandik', hedef: 2, jeton: 30, xp: 150 },
+    { id: 'esya15', ad: '15 eşya topla', olay: 'esya', hedef: 15, jeton: 30, xp: 150 },
+    { id: 'hayatta10', ad: 'Bir maçta 10 dakika hayatta kal', olay: 'hayatta10', hedef: 1, jeton: 40, xp: 200 },
     { id: 'ilk10', ad: 'Bir maçta ilk 5\'e gir', olay: 'ilk5', hedef: 1, jeton: 50, xp: 250 },
     { id: 'hasar500', ad: '500 hasar ver', olay: 'hasar', hedef: 500, jeton: 40, xp: 200 },
     { id: 'gizli', ad: 'Bir haritanın gizli alanını bul', olay: 'gizli', hedef: 1, jeton: 60, xp: 300 }
@@ -85,7 +85,7 @@
     { id: 'h_oldur', ad: '40 düşmanı etkisiz hâle getir', olay: 'oldurme', hedef: 40, jeton: 200, xp: 1200 },
     { id: 'h_bolge', ad: '5 farklı bölgede maç oyna', olay: 'bolge', hedef: 5, jeton: 150, xp: 900 },
     { id: 'h_yol', ad: 'Araçla 5 km yol git', olay: 'yol', hedef: 5000, jeton: 150, xp: 900 },
-    { id: 'h_blok', ad: '150 blok yerleştir', olay: 'blok', hedef: 150, jeton: 150, xp: 900 }
+    { id: 'h_esya', ad: '120 eşya topla', olay: 'esya', hedef: 120, jeton: 150, xp: 900 }
   ];
   const gunAnahtar = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const haftaAnahtar = d => { const t = new Date(d); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return gunAnahtar(t); };
@@ -158,7 +158,7 @@
     }
     // görev ilerlemesi
     IL.gorevler();
-    const olaylar = Object.assign({ mac: 1, zafer: s.kazandi ? 1 : 0, ilk5: s.sira <= 5 ? 1 : 0, hasar: s.hasar, oldurme: s.oldurme }, s.sayac || {});
+    const olaylar = Object.assign({ hayatta10: s.sure >= 600 ? 1 : 0, mac: 1, zafer: s.kazandi ? 1 : 0, ilk5: s.sira <= 5 ? 1 : 0, hasar: s.hasar, oldurme: s.oldurme }, s.sayac || {});
     const tamam = [];
     for (const g of IL.v.gorev.gunluk.concat(IL.v.gorev.haftalik)) {
       const t = GUNLUK.concat(HAFTALIK).find(x => x.id === g.id);

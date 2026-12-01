@@ -73,14 +73,15 @@ with sync_playwright() as p:
     sayfa.evaluate('BB.ayar.ilce = ""')
     print('Nevşehir BR takım:', mac(50, 'br', 4, '3_nevsehir'))
     print('Akçakoca BR:', mac(81, 'br', 2, '4b_akcakoca', 'Akçakoca'))
-    print('Rize inşa:', mac(53, 'insa', 1, '4_rize'))
-
-    # İnşa: blok kır / koy
-    r = sayfa.evaluate('''() => { const p = BB.O.oyuncu; p.mod = 'insa'; p.pitch = -1.2; return new Promise(res => {
-        BB.Girdi.ates = true; setTimeout(() => { BB.Girdi.ates = false; const once = !!p.hedefBlok;
-          BB.Girdi.koy = true; setTimeout(() => res({ hedef: once, kirilan: Object.values(p.bloklar).length }), 300); }, 800); }); }''')
-    print('İnşa testi:', r)
-    sayfa.screenshot(path=os.path.join(CIKTI, '5_insa.png'))
+    print('Rize eğitim alanı:', mac(53, 'egitim', 1, '4_rize'))
+    r = sayfa.evaluate('''() => { const O = BB.O, p = O.oyuncu; return { silah: p.silahlar.map(w => w && w.k), yerdeEsya: O.esyalar.length,
+      insaYok: !('bloklar' in p) && !('hedefBlok' in p) }; }''')
+    print('Eğitim testi:', r)
+    # Asker modeli yakın çekim (yuvarlak PUBG tarzı model)
+    sayfa.evaluate('''() => { const O = BB.O, p = O.oyuncu, D = O.dunya; const b = O.herkes.find(o => o !== p && o.canli) || null;
+      if (!b) return; b.x = p.x; b.z = p.z - 3.2; b.y = p.y; b.yaw = 0; b.dur = true; b.silah = 0; p.pitch = -0.1; p.yaw = 0; }''')
+    sayfa.wait_for_timeout(400)
+    sayfa.screenshot(path=os.path.join(CIKTI, '5_asker.png'))
 
     # Araçlar: her türü sür
     arac = sayfa.evaluate('''() => { const O = BB.O, p = O.oyuncu, G = BB.Girdi, sonuc = {};

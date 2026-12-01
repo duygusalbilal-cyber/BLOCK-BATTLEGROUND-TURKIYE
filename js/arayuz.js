@@ -63,7 +63,7 @@
     $('#harita-kart').innerHTML = '<div class="plaka">' + String(A.il).padStart(2, '0') + '</div><div><b>' + k.tamAd + '</b><small>' + (A.gercek ? '🌍 Gerçek coğrafya · ' : '') + o.tip + ' · ~' + o.dk + ' dk · ' + o.oyuncu + ' oyuncu · ' + k.il[3] + '</small></div><span class="degistir">Değiştir ▸</span>';
   }
   function modSecimi() {
-    const m = A.mod === 'insa' ? 'insa' : A.dereceli ? 'dereceli' : 'br';
+    const m = A.mod === 'egitim' ? 'egitim' : A.dereceli ? 'dereceli' : 'br';
     $$('[data-mod]').forEach(b => b.classList.toggle('secili', b.dataset.mod === m));
     $$('[data-takim]').forEach(b => b.classList.toggle('secili', +b.dataset.takim === A.takim));
     $('#takim-secim').style.visibility = A.mod === 'br' ? 'visible' : 'hidden';
@@ -297,12 +297,12 @@
     $('#hud').classList.remove('gizli');
     $('#dokunmatik').classList.toggle('gizli', !dokunmatik);
     $('#bolge-satir').style.display = O.mod === 'br' ? '' : 'none';
-    $('#hud-il').textContent = O.tamAd + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Serbest İnşa');
+    $('#hud-il').textContent = O.tamAd + ' · ' + O.bolgeVeri.ad + (O.mod === 'br' ? '' : ' · Eğitim Alanı');
     $('#akis').innerHTML = '';
     if (O.gercekNot) setTimeout(() => UI.toast(O.gercekNot), 2500);
     else if (O.gercek) setTimeout(() => UI.akis('🌍 Gerçek coğrafya: ' + O.tamAd + ' (OpenStreetMap + uydu yükseklik verisi)'), 1500);
     if (!dokunmatik) { UI.toast(O.mod === 'br' ? 'Uçaktasın: istediğin yerde Boşluk/E ile ATLA · ekrana tıklayıp fareyle bak' : 'Oyuna başlamak için ekrana tıkla · WASD hareket · Fare nişan'); }
-    else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Uçaktasın: haritaya bak, istediğin yerde ATLA' : 'Serbest inşa: ⛏ KIR / ▣ KOY');
+    else UI.toast(innerHeight > innerWidth ? 'İpucu: telefonu yatay çevirirsen daha rahat oynarsın' : O.mod === 'br' ? 'Uçaktasın: haritaya bak, istediğin yerde ATLA' : 'Eğitim Alanı: silahları dene, araçları sür');
   };
   UI.anaMenu = function () {
     O.durum = 'menu'; O.oyuncu = null; O.bolge = null; SES.motor(null); SES.muzikAyarla('lobi');
@@ -390,26 +390,12 @@
     const p = O.oyuncu; if (!p) return;
     const silah = p.silahlar.map((w, i) => w ? '<div class="slot ' + (i === p.aktif ? 'secili' : '') + '"><b>' + (i + 1) + '. ' + BB.SILAHLAR[w.k].ad + '</b><small>' + BB.SILAHLAR[w.k].tur + ' · ' + BB.MERMI_AD[BB.SILAHLAR[w.k].mermi] + (w.ek && Object.keys(w.ek).length ? '<br>🔩 ' + Object.values(w.ek).map(k => BB.EKLENTILER[k].ad).join(', ') : '') + '</small></div>' : '<div class="slot bos">' + (i + 1) + '. Boş</div>').join('');
     const mermi = Object.keys(p.mermi).filter(k => p.mermi[k] > 0).map(k => '<span>' + BB.MERMI_AD[k] + ': <b>' + p.mermi[k] + '</b></span>').join('') || '<span>Mermi yok</span>';
-    const bloklar = Object.keys(p.bloklar).filter(k => p.bloklar[k] > 0).map(k => '<button class="blok ' + (+k === p.secBlok ? 'secili' : '') + '" data-blok="' + k + '"><i style="background:' + BB.BLOK[k][5] + '"></i>' + BB.BLOK[k][0] + '<b>' + (p.sinirsiz ? '∞' : p.bloklar[k]) + '</b></button>').join('') || '<p class="not">Blok yok. İnşa modunda blok kırarak topla.</p>';
-    const tarif = BB.TARIFLER.map((t, i) => {
-      const ok = t.gerek.every(([id, n]) => (p.bloklar[id] || 0) >= n);
-      return '<button data-tarif="' + i + '" ' + (ok ? '' : 'disabled') + '>' + t.ad + '<small>' + t.gerek.map(([id, n]) => n + ' ' + BB.BLOK[id][0]).join(' + ') + '</small></button>';
-    }).join('');
     $('#panel-envanter').innerHTML = `<div class="ust"><h2>Envanter</h2><button class="kapat">✕</button></div>
       <div class="envanter">
         <section><h3>Silahlar</h3>${silah}<div class="mermiler">${mermi}</div></section>
         <section><h3>Ekipman</h3><div class="mermiler"><span>İlk Yardım: <b>${p.ilkyardim}</b></span><span>Sargı: <b>${p.sargi}</b></span><span>El Bombası: <b>${p.bomba}</b></span><span>Yelek: <b>${p.yelek ? 'Sv. ' + p.yelek : '—'}</b></span><span>Kask: <b>${p.kask ? 'Sv. ' + p.kask : '—'}</b></span><span>Benzin: <b>${p.benzin}</b></span></div></section>
-        <section><h3>Bloklar <small>(inşa için seç)</small></h3><div class="bloklar">${bloklar}</div></section>
-        <section><h3>Üretim</h3><div class="tarifler">${tarif}</div></section>
       </div>`;
     $('#panel-envanter .kapat').onclick = panelKapat;
-    $$('[data-blok]').forEach(b => b.onclick = () => { p.secBlok = +b.dataset.blok; p.mod = 'insa'; envanterCiz(); });
-    $$('[data-tarif]').forEach(b => b.onclick = () => {
-      const t = BB.TARIFLER[+b.dataset.tarif];
-      t.gerek.forEach(([id, n]) => { p.bloklar[id] -= n; });
-      if (t.ver.tur === 'blok') p.bloklar[t.ver.id] = (p.bloklar[t.ver.id] || 0) + t.ver.n; else p.sargi += t.ver.n;
-      SES.topla(); envanterCiz();
-    });
   }
   function mesajPaneli() {
     if (panelAcik === 'mesaj') { panelKapat(); return; }
@@ -503,8 +489,8 @@
     $('#can').classList.toggle('az', p.hp < 30);
     $('#zirh').textContent = (p.yelek ? '🦺' + p.yelek + ' ' : '') + (p.kask ? '⛑' + p.kask : '');
     const canli = O.herkes.filter(o => o.canli).length;
-    $('#kalan').textContent = O.mod === 'br' ? 'Kalan: ' + canli : 'Serbest İnşa';
-    $('#oldurme').textContent = O.mod === 'br' ? 'Öldürme: ' + p.oldurme : (p.ucus ? 'Uçuş: AÇIK (F)' : 'Uçuş: KAPALI (F)');
+    $('#kalan').textContent = O.mod === 'br' ? 'Kalan: ' + canli : 'Eğitim Alanı';
+    $('#oldurme').textContent = O.mod === 'br' ? 'Öldürme: ' + p.oldurme : 'Sınırsız mermi';
     if (O.bolge) {
       const Z = O.bolge, s = Math.max(0, Math.ceil(Z.sayac));
       $('#bolge-yazi').textContent = Z.durum === 'bekle' ? 'Bölge ' + s + ' sn sonra daralacak' : Z.durum === 'daral' ? 'Bölge daralıyor! ' + s + ' sn' : 'Son bölge';
@@ -517,25 +503,21 @@
     $('#nisangah').style.visibility = surus || p.ucakta ? 'hidden' : '';
     if (surus) { $('#silah-ad').textContent = ({ tekne: '⛵ ', motosiklet: '🏍 ', helikopter: '🚁 ', kamyon: '🚚 ', arazi: '🚙 ' }[p.arac.tur] || '🚗 ') + BB.ARAC[p.arac.tur].ad + (p.arac.tur === 'helikopter' ? ' · ' + Math.round(p.arac.y - O.zeminAlti(p.arac.x, p.arac.y, p.arac.z)) + ' m' : ''); $('#mermi').textContent = Math.round(Math.abs(p.arac.hiz) * 3.6) + ' km/sa · ⛽' + Math.round(p.arac.yakit) + '% · 🔧' + Math.max(0, Math.round(p.arac.hp / BB.ARAC[p.arac.tur].hp * 100)) + '%'; }
     else if (p.ucakta) $('#silah-ad').textContent = '✈ Uçaktasın — istediğin yerde ATLA';
-    else $('#silah-ad').textContent = p.mod === 'insa' ? '⛏ İnşa: ' + BB.BLOK[p.secBlok][0] : w ? W.ad : 'Silah yok';
+    else $('#silah-ad').textContent = w ? W.ad : 'Silah yok';
     if (p.ucakta) $('#mermi').textContent = Math.round((1 - O.ucak.t) * O.ucak.sure) + ' sn';
-    else if (!surus) $('#mermi').textContent = p.mod === 'insa' ? (p.sinirsiz ? '∞' : (p.bloklar[p.secBlok] || 0) + ' blok') : w ? (p.dolum ? 'Dolduruluyor…' : w.icinde + ' / ' + p.mermi[W.mermi]) : '';
+    else if (!surus) $('#mermi').textContent = w ? (p.dolum ? 'Dolduruluyor…' : w.icinde + ' / ' + p.mermi[W.mermi]) : '';
     $('#slotlar').innerHTML = p.silahlar.map((s, i) => '<span class="' + (i === p.aktif && p.mod === 'silah' ? 'secili' : '') + '">' + (i + 1) + ' ' + (s ? BB.SILAHLAR[s.k].ad : '—') + '</span>').join('') +
       '<span>💣' + p.bomba + '</span><span>✚' + p.ilkyardim + '</span><span>🩹' + p.sargi + '</span>' + (p.benzin ? '<span>⛽' + p.benzin + '</span>' : '');
     const ted = $('#tedavi');
     if (p.tedavi) { ted.style.display = 'block'; ted.firstChild.style.width = (100 - p.tedavi.kalan / p.tedavi.toplam * 100) + '%'; } else ted.style.display = 'none';
-    const kz = $('#kazma');
-    kz.style.display = p.kazma ? 'block' : 'none'; if (p.kazma) kz.style.setProperty('--y', Math.round(p.kazma.t * 100) + '%');
     $('#durbun').classList.toggle('gor', !!(p.nisan && W && W.zum >= 4));
     $('#nisangah').style.display = p.nisan && W && W.zum >= 4 ? 'none' : '';
     $('#parasut-ipucu').style.display = p.parasut ? 'block' : 'none';
     $('#dusmus-ipucu').style.display = p.dusmus ? 'block' : 'none';
     if (dokunmatik) {
-      $('[data-b="ates"]').textContent = $('[data-b="ates2"]').textContent = p.mod === 'insa' ? '⛏' : '🔥';
       $('[data-b="al"]').textContent = p.ucakta ? 'ATLA' : surus ? 'İN' : UI._istem && UI._istem.startsWith('BİN') ? 'BİN' : 'AL';
       $('[data-b="sarjor"]').textContent = surus ? '⛽' : 'R';
       $('[data-b="zipla"]').textContent = surus ? (p.arac.tur === 'helikopter' ? '⬆' : '⏹') : '⤒';
-      $('[data-b="koy"]').style.display = p.mod === 'insa' ? '' : 'none';
       $('[data-b="nisan"]').classList.toggle('aktif', G.nisan);
       $('[data-b="kos"]').classList.toggle('aktif', G.kos);
     }
@@ -576,12 +558,7 @@
     addEventListener('wheel', e => {
       if (O.durum !== 'oyun' || !O.oyuncu || panelAcik) return;
       const p = O.oyuncu;
-      if (p.mod === 'insa') {
-        const ids = Object.keys(p.bloklar).filter(k => p.bloklar[k] > 0).map(Number);
-        if (!ids.length) return;
-        const i = ids.indexOf(p.secBlok);
-        p.secBlok = ids[(i + (e.deltaY > 0 ? 1 : -1) + ids.length) % ids.length];
-      } else O.silahDegistir();
+      O.silahDegistir();
     }, { passive: true });
     addEventListener('blur', () => { G.tus = {}; G.ates = false; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) duraklat(); });
@@ -603,8 +580,6 @@
         case 'nisan': if (durum) G.nisan = !G.nisan; break;
         case 'kos': if (durum) G.kos = !G.kos; break;
         case 'sarjor': if (durum) G.sarjorIstek = true; break;
-        case 'mod': if (durum) G.modIstek = true; break;
-        case 'koy': if (durum) G.koy = true; break;
         case 'bomba': if (durum) G.bombaIstek = true; break;
         case 'tedavi': if (durum) G.tedaviIstek = true; break;
         case 'silah': if (durum) O.silahDegistir(); break;
@@ -722,7 +697,7 @@
   UI.baslat = function () {
     SES.tur = A.sesTuru; SES.bildirim = A.sesliBildirim; SES.hacim = A.hacim; SES.muzikHacim = A.muzik;
     etkinlikKur(); haritaKart(); modSecimi(); kiyafetGoster(); profil();
-    $$('[data-mod]').forEach(b => b.onclick = () => { A.mod = b.dataset.mod === 'insa' ? 'insa' : 'br'; A.dereceli = b.dataset.mod === 'dereceli'; BB.ayarKaydet(); modSecimi(); });
+    $$('[data-mod]').forEach(b => b.onclick = () => { A.mod = b.dataset.mod === 'egitim' ? 'egitim' : 'br'; A.dereceli = b.dataset.mod === 'dereceli'; BB.ayarKaydet(); modSecimi(); });
     $$('[data-takim]').forEach(b => b.onclick = () => { A.takim = +b.dataset.takim; BB.ayarKaydet(); modSecimi(); });
     $('#harita-kart').onclick = () => { haritaEkrani(); UI.goster('harita'); };
     $('#btn-harita').onclick = () => { haritaEkrani(); UI.goster('harita'); };

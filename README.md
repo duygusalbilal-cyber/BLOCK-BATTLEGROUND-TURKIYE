@@ -1,6 +1,6 @@
 # BLOCK BATTLEGROUND: TÜRKİYE
 
-**Minecraft tarzı blok dünyası × Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.8).
+**PUBG Mobile tarzı Battle Royale × Türk kültürü** — tarayıcıda çalışan, oynanabilir erken prototip (v0.9). İnşa özelliği yoktur.
 
 Türkiye'nin **7 coğrafi bölgesi ve 81 ilinin tamamı** seçilebilir. Her il, kendi coğrafi özelliklerinden (Boğaz, göl, kanyon, peribacası, traverten, çay bahçesi, kale, liman…) üretilen ayrı bir harita olarak oynanır.
 
@@ -29,16 +29,17 @@ python3 -m http.server 8000
 | Bilgisayar | Eylem |
 |---|---|
 | W A S D · Shift · Boşluk | Hareket · Koş · Zıpla/Yüz |
-| Sol tık / Sağ tık | Ateş / Nişan (inşa modunda: Kır / Koy) |
-| R · 1 · 2 · Tekerlek | Şarjör · Silah seçimi · Silah/blok değiştir |
-| B · G · H · E | İnşa modu · El bombası · Tedavi · Al / Sandık aç / Canlandır |
-| Tab · M · T · P/Esc | Envanter ve üretim · Harita · Hızlı mesaj · Duraklat |
-| F · Ctrl/C | (Serbest İnşa) Uçuş · Alçal |
+| Sol tık / Sağ tık | Ateş / Nişan |
+| R · 1 · 2 · Tekerlek | Şarjör · Silah seçimi · Silah değiştir |
+| G · H · E | El bombası · Tedavi · Al / Canlandır |
+| Tab · M · T · P/Esc | Envanter · Harita · Hızlı mesaj · Duraklat |
 | E · Boşluk | Araca bin/in · Fren (helikopterde yüksel, Shift/C alçal) |
 
 Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki düğmeler.
 
-## Özellikler (v0.8)
+## Özellikler (v0.9)
+
+- **v0.9 — PUBG Mobile görünümü:** İnşa (blok kırma/koyma, üretim, Serbest İnşa) tamamen kaldırıldı. Yollar araziyi izleyen asfalt şeritler, peribacaları pürüzsüz kaya modelleri, helikopter pisti zemine serili beton; 64 px yumuşak dokular, renk geçişli gökyüzü, yuvarlak hatlı asker modeli (kask, yelek, sırt çantası, iki parçalı kollar) ve namlulu/dürbünlü birinci şahıs silah modeli. Yerine **Eğitim Alanı** modu geldi: tüm silahlar ve eklentiler yerde, sınırsız mermi.
 
 - **🌍 Gerçek coğrafya:** Akçakoca'yı seçersen gerçek Akçakoca kurulur: uydu verisinden arazi ve kıyı, OpenStreetMap'ten gerçek köyler (adlarıyla), yollar, ormanlar, dereler ve bina yoğunluğu. Veriler oyun açılırken cihazda indirilir; internet yoksa üretilmiş haritaya geçilir.
 - **PUBG tarzı maç akışı:** Uçaktan istediğin yerde atla; her haritanın kendi boyutu, süresi ve oyuncu sayısı var (ilçe ~10 dk/32 oyuncu, orta il ~15 dk/48 oyuncu, büyük il ~20 dk/60 oyuncu); 8 aşamalı güvenli bölge.
@@ -53,7 +54,6 @@ Telefonda: sol yarıda sanal kol, sağ yarıda kaydırarak bakış, ekrandaki d�
 - **İlerleme (çevrimdışı):** Jeton, mağaza, Kervan Sandığı, 30 seviyeli Battle Pass, günlük/haftalık görevler, dereceli lig (Bronz → Fatih), kişisel rekorlar. Gerçek parayla satın alma yoktur.
 - **Silah eklentileri ve kaplamaları:** Kırmızı nokta, 4x dürbün, susturucu, uzatılmış şarjör, dipçik; Nazar, Lale, Çini, Altın Varak gibi kaplamalar.
 - **Özgün müzik:** Hicaz makamından esinlenen, darbuka ritimli müzik; ayarlardan açılıp kısılabilir.
-- **Minecraft tarzı inşa:** Blok kırma/koyma, kaynak toplama, üretim tarifleri, sandıklar, el bombasıyla yıkılabilen yapılar. Ayrıca sınırsız bloklu **Serbest İnşa** modu.
 - **Türkçe sesli bildirimler:** “Düşman görüldü!”, “Güvenli bölge daralıyor!”, “Zafer bizim!” gibi 40'a yakın bildirim olaylara göre otomatik tetiklenir; hızlı mesaj paneli ile mikrofonsuz gönderilir. Kadın/erkek ses seçimi vardır. Sesler cihazın Türkçe konuşma sentezini kullanır.
 - **Performans:** Ekran yenileme hızını ölçer; 30/45/60/90/120 FPS seçeneklerinden yalnızca ekranın desteklediklerini açar. Donanım algılayıp kalite önerir, dinamik çözünürlük ve uzun oturumda otomatik dengeleme yapar. Görüş konisi ve mesafe ayıklama kullanır.
 - **Türk kültürü:** Millî bayramlar (23 Nisan, 19 Mayıs, 30 Ağustos, 29 Ekim) ile Ramazan ve Kurban Bayramı tarihlerinde etkinlik kıyafetleri açılır; lobide halay ve zeybek hareketleri.
@@ -87,7 +87,7 @@ test/gercek_testi.py  Gerçek coğrafya testi (sahte servis yanıtlarıyla)
 pip install playwright && python3 -m playwright install chromium
 python3 test/duman_testi.py
 ```
-Test; 81 haritanın hatasız ve birbirinden farklı üretildiğini, üç maç türünün başladığını, inşanın çalıştığını ve 4 dakikalık bir Battle Royale simülasyonunun çökmeden ilerlediğini kontrol eder, `test/cikti/` klasörüne ekran görüntüleri kaydeder.
+Test; 81 haritanın hatasız ve birbirinden farklı üretildiğini, maç türlerinin ve Eğitim Alanının başladığını, araçların sürüldüğünü ve uzun bir Battle Royale simülasyonunun çökmeden ilerlediğini kontrol eder, `test/cikti/` klasörüne ekran görüntüleri kaydeder.
 
 ## Veri kaynakları
 

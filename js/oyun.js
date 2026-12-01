@@ -63,12 +63,12 @@
     O.il = kayit.il; O.tamAd = kayit.tamAd; O.bolgeVeri = kayit.bolge; O.mod = mod; O.takimBoyu = mod === 'br' ? takimBoyu : 1;
     O.zaman = 0; O.gun = 0.27 + r() * 0.3; O.ucak = null; O.toplamTakim = 1; O.esyalar = []; O.bombalar = []; O.ikmal = null; O.ikmalSayac = -1;
     O.hava = kayit.bolge.profil.hava; O.havaAktif = O.hava !== 'acik' && r() < 0.7; O.havaSayac = 60 + r() * 60;
-    O.bitti = false; O.sesler = {}; O.sayac = { yol: 0, blok: 0, sandik: 0, gizli: 0 };
+    O.bitti = false; O.sesler = {}; O.sayac = { yol: 0, esya: 0, gizli: 0 };
     O.dereceli = mod === 'br' && !!BB.ayar.dereceli; O.gizliBulundu = false; O.emir = { tur: 'takip' };
     PC.liste.length = 0;
     const p = O.oyuncu = new BB.Savasci(BB.ayar.ad || 'Oyuncu', 0, false);
     p.kiyafet = BB.KIYAFETLER[BB.ayar.kiyafet] || BB.KIYAFETLER[0];
-    p.mod = 'silah'; p.secBlok = B.KESME; p.kazma = null; p.tedavi = null;
+    p.mod = 'silah'; p.tedavi = null;
     O.herkes = [p]; O.botlar = [];
     if (mod === 'br') {
       // Uçak rotası: haritayı rastgele bir hat boyunca geçer (PUBG gibi)
@@ -99,9 +99,13 @@
       for (const L of D.loot) if (r() < 0.8) BB.ganimetUret(r, L.nadir).forEach((e, i) => O.esyaBirak(L.x + (i - 0.5) * 0.6, L.y, L.z, e));
       O.bolge = new BB.Bolge(S, r, O.olcu.dk);
     } else {
+      // Eğitim Alanı: bölge ve rakip yok; tüm silahlar ve bol mermi
       p.x = S / 2 + 0.5; p.z = S / 2 + 3.5; p.y = D.ust[Math.floor(p.z) * S + Math.floor(p.x)] + 1.2;
-      p.sinirsiz = true; p.ucus = false;
-      for (let i = 1; i < BB.BLOK.length; i++) if (i !== B.SU && i !== B.ANAKAYA) p.bloklar[i] = 999;
+      p.silahlar = [{ k: 'M416', icinde: 30 }, { k: 'AWM', icinde: 5 }];
+      for (const m in p.mermi) p.mermi[m] = 999;
+      p.ilkyardim = 5; p.sargi = 15; p.bomba = 5; p.yelek = 3; p.kask = 3;
+      Object.keys(BB.SILAHLAR).forEach((k, i) => { const a = i / Object.keys(BB.SILAHLAR).length * Math.PI * 2; O.esyaBirak(p.x + Math.cos(a) * 4, p.y, p.z + Math.sin(a) * 4, { tur: 'silah', k }); });
+      Object.keys(BB.EKLENTILER).forEach((k, i) => O.esyaBirak(p.x - 2 + i, p.y, p.z - 6, { tur: 'eklenti', k }));
       O.bolge = null;
     }
     p.kamY = p.y + 1.62;
@@ -130,7 +134,7 @@
     switch (e.tur) {
       case 'silah': {
         const bos = p.silahlar[0] ? (p.silahlar[1] ? -1 : 1) : 0;
-        if (bos >= 0) { p.silahlar[bos] = { k: e.k, icinde: 0 }; if (!p.silah()) p.aktif = bos; if (!p.bot && !p.sinirsiz) p.mod = 'silah'; return true; }
+        if (bos >= 0) { p.silahlar[bos] = { k: e.k, icinde: 0 }; if (!p.silah()) p.aktif = bos; return true; }
         if (!degistir) return false;
         const eski = p.silahlar[p.aktif];
         p.silahlar[p.aktif] = { k: e.k, icinde: 0 };
@@ -145,7 +149,6 @@
       case 'bomba': if (p.bomba >= 5) return false; p.bomba += e.n; return true;
       case 'yelek': if (e.n <= p.yelek) return false; p.yelek = e.n; return true;
       case 'kask': if (e.n <= p.kask) return false; p.kask = e.n; return true;
-      case 'blok': p.bloklar[e.id] = (p.bloklar[e.id] || 0) + e.n; return true;
       case 'benzin': if (p.benzin >= 3) return false; p.benzin++; return true;
       case 'eklenti': {
         const E = BB.EKLENTILER[e.k];
@@ -162,18 +165,6 @@
     }
     return false;
   }
-  O.sandikAc = function (x, y, z) {
-    const D = O.dunya;
-    const s = D.sandiklar.find(c => c.x === x && c.y === y && c.z === z);
-    D.blokDegistir(x, y, z, 0);
-    const nadir = s ? s.nadir : 0;
-    BB.ganimetUret(O.r, nadir).concat(BB.ganimetUret(O.r, nadir)).forEach((e, i) => O.esyaBirak(x + 0.5 + (i % 2 - 0.5) * 0.8, y, z + 0.5 + (i > 1 ? 0.6 : -0.2), e));
-    PC.toz(x + 0.5, y + 0.5, z + 0.5, [0.55, 0.36, 0.17], 12);
-    if (O.sayac) O.sayac.sandik++;
-    SES.topla();
-    BB.Arayuz.toast(nadir === 2 ? 'Gizli sandık açıldı!' : 'Sandık açıldı');
-  };
-
   // ---------------- HASAR VE ÖLÜM ----------------
   function takimAyakta(t, haric) { return O.herkes.some(o => o.takim === t && o !== haric && o.canli && !o.dusmus); }
   O.hasarVer = function (h, m, k, kafa, silahAd) {
@@ -339,21 +330,19 @@
     const kos = (G.tus.ShiftLeft || G.kos || Math.hypot(G.joyX, G.joyY) > 0.92) && ileri > 0.3 && !nisan;
     let hiz = p.dusmus ? 1.1 : kos ? 6.4 : 4.3;
     if (nisan) hiz *= 0.55; if (p.suda) hiz *= 0.6; if (p.tedavi) hiz *= 0.5;
-    if (p.ucus) hiz *= 2.2;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
     let mx = fx * ileri + rx * sag, mz = fz * ileri + rz * sag;
     const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-    const ivme = p.yerde || p.ucus ? 12 : p.parasut ? 2 : 3;
+    const ivme = p.yerde ? 12 : p.parasut ? 2 : 3;
     const ph = p.parasut ? 6 : hiz;
     p.vx += (mx * ph - p.vx) * Math.min(1, dt * ivme);
     p.vz += (mz * ph - p.vz) * Math.min(1, dt * ivme);
     const zipla = G.tus.Space || G.zipla;
-    if (p.ucus) p.vy = (zipla ? 7 : 0) - (G.tus.ControlLeft || G.tus.KeyC ? 7 : 0);
-    else if (zipla && p.yerde && !p.dusmus) p.vy = 7.4;
+    if (zipla && p.yerde && !p.dusmus) p.vy = 7.4;
     else if (zipla && p.suda) p.vy = 3.2;
     const f = BB.fizik(D, p, dt);
     if (p.parasut && (p.yerde || p.suda)) { p.parasut = false; BB.Arayuz.toast('İniş yapıldı'); }
-    if (f.inis < -15 && !p.ucus) O.hasarVer(p, (-f.inis - 15) * 5, null, false, 'Düşme');
+    if (f.inis < -15) O.hasarVer(p, (-f.inis - 15) * 5, null, false, 'Düşme');
     if ((p.yerde) && Math.hypot(p.vx, p.vz) > 1) { p.yurume += dt * Math.hypot(p.vx, p.vz); if (p.yurume > 2.1) { p.yurume = 0; SES.adim(0.6); } }
     p.kamY = BB.lerp(p.kamY, p.y + (p.dusmus ? 0.4 : 1.62), Math.min(1, dt * 18));
 
@@ -361,7 +350,7 @@
     if (O.gizliBulundu === false && D.gizli && Math.hypot(p.x - D.gizli.x, p.z - D.gizli.z) < 3 && Math.abs(p.y - D.gizli.y) < 3) {
       O.gizliBulundu = true; SES.konus('gizli'); O.sayac.gizli = 1;
     }
-    if (p.dusmus) { p.kazma = null; return; }
+    if (p.dusmus) return;
 
     p.atesBekle -= dt; p.geriTepme = Math.max(0, p.geriTepme - dt * 6); p.yayilim = Math.max(0, (p.yayilim || 0) - dt * 0.08);
     // tedavi
@@ -381,17 +370,12 @@
     if (tusBasildi('KeyR') || G.sarjorIstek) { G.sarjorIstek = false; sarjorDegistir(); }
     if (tusBasildi('Digit1')) silahSec(0);
     if (tusBasildi('Digit2')) silahSec(1);
-    if (tusBasildi('KeyB') || G.modIstek) { G.modIstek = false; p.mod = p.mod === 'silah' ? 'insa' : 'silah'; p.kazma = null; BB.Arayuz.toast(p.mod === 'insa' ? 'İnşa modu' : 'Silah modu'); }
     if (tusBasildi('KeyG') || G.bombaIstek) { G.bombaIstek = false; bombaAt(); }
     if (tusBasildi('KeyH') || G.tedaviIstek) { G.tedaviIstek = false; tedaviBasla(); }
-    if (tusBasildi('KeyF') && p.sinirsiz) { p.ucus = !p.ucus; BB.Arayuz.toast(p.ucus ? 'Uçuş açık' : 'Uçuş kapalı'); }
 
     const dir = p.yon();
     const [ex, ey, ez] = [p.x, p.kamY, p.z];
-    // hedef blok (inşa ve etkileşim için)
-    p.hedefBlok = D.isin(ex, ey, ez, dir[0], dir[1], dir[2], 6, b => BB.BLOK[b][4] !== 4);
-
-    if (p.mod === 'silah') {
+    {
       if ((G.ates || otoAtes(p, W)) && w && !p.dolum && !p.tedavi && !p.parasut) {
         if (w.icinde > 0) {
           if (p.atesBekle <= 0) {
@@ -408,37 +392,6 @@
             if (kalan < 12) O.soyle('mermiAz', 40);
           }
         } else if (p.atesBekle <= 0) { p.atesBekle = 0.3; SES.bos(); sarjorDegistir(); }
-      }
-      p.kazma = null;
-    } else {
-      // kırma (basılı tut)
-      const hb = p.hedefBlok;
-      if (G.ates && hb && hb.b !== B.ANAKAYA) {
-        if (!p.kazma || p.kazma.x !== hb.x || p.kazma.y !== hb.y || p.kazma.z !== hb.z) p.kazma = { x: hb.x, y: hb.y, z: hb.z, t: 0 };
-        p.kazma.t += dt / (p.sinirsiz ? 0.12 : BB.KIRMA(hb.b));
-        if (p.kazma.t >= 1) {
-          if (hb.b === B.SANDIK) O.sandikAc(hb.x, hb.y, hb.z);
-          else if (hb.b === B.GOVDE) { const n = D.agacKes(hb.x, hb.z); if (!p.sinirsiz) p.bloklar[B.KUTUK] = (p.bloklar[B.KUTUK] || 0) + n; SES.kir(); BB.Arayuz.toast('Ağaç kesildi: +' + n + ' kütük'); }
-          else {
-            const d = BB.DUSEN(hb.b);
-            D.blokDegistir(hb.x, hb.y, hb.z, 0);
-            if (d && !p.sinirsiz && (hb.b !== B.YAPRAK || Math.random() < 0.4)) p.bloklar[d] = (p.bloklar[d] || 0) + 1;
-            PC.toz(hb.x + 0.5, hb.y + 0.5, hb.z + 0.5, BB.R.hex(BB.BLOK[hb.b][5]), 10);
-            SES.kir();
-          }
-          p.kazma = null;
-        }
-      } else p.kazma = null;
-      if ((G.koy || tusBasildi('Mouse2')) && hb) {
-        G.koy = false;
-        const x = hb.x + hb.nx, y = hb.y + hb.ny, z = hb.z + hb.nz;
-        const sayi = p.bloklar[p.secBlok] || 0;
-        const mevcut = D.al(x, y, z);
-        if (sayi > 0 && (mevcut === 0 || mevcut === B.SU) && !blokEngel(x, y, z)) {
-          D.blokDegistir(x, y, z, p.secBlok); O.sayac.blok++;
-          if (!p.sinirsiz) p.bloklar[p.secBlok]--;
-          SES.koy();
-        } else if (sayi <= 0) BB.Arayuz.toast('Bu bloktan yok: ' + BB.BLOK[p.secBlok][0]);
       }
     }
     etkilesim(tusBasildi('KeyE') || G.alIstek, dt);
@@ -509,9 +462,6 @@
       const a = O.araclar.find(a => !a.surucu && Math.hypot(a.x - p.x, a.z - p.z) < BB.ARAC[a.tur].uz + 1.6 && Math.abs(a.y - p.y) < 2.5);
       if (a) { BB.Arayuz.istem('BİN: ' + BB.ARAC[a.tur].ad); if (bas) aracBin(a); return; }
     }
-    // sandık
-    const hb = p.hedefBlok;
-    if (hb && hb.b === B.SANDIK && hb.d < 3.5) { istem = 'SANDIĞI AÇ'; if (bas) { O.sandikAc(hb.x, hb.y, hb.z); return; } }
     // yerdeki eşyalar
     let yakin = null, yd = 1.7;
     for (let i = O.esyalar.length - 1; i >= 0; i--) {
@@ -519,7 +469,7 @@
       const d = Math.hypot(e.x - p.x, e.z - p.z);
       if (d > 1.7 || Math.abs(e.y - p.y) > 1.6) continue;
       if (e.e.tur !== 'silah' || !p.silahlar[0] || !p.silahlar[1]) {
-        if (esyaAl(p, e.e, false)) { O.esyalar.splice(i, 1); SES.topla(); BB.Arayuz.toast('+ ' + BB.esyaAdi(e.e)); continue; }
+        if (esyaAl(p, e.e, false)) { O.esyalar.splice(i, 1); SES.topla(); O.sayac.esya++; BB.Arayuz.toast('+ ' + BB.esyaAdi(e.e)); continue; }
       }
       if (e.e.tur === 'silah' && d < yd) { yd = d; yakin = { e, i }; }
     }
@@ -873,7 +823,7 @@
         if (Math.abs(D.ust[k] - g) > 1 || D.al(x + dx, g, z + dz) === B.SU || !bitki(D.al(x + dx, g + 1, z + dz)) || !bitki(D.al(x + dx, g + 2, z + dz))) { ok = false; break; }
       }
       if (ok) for (let dz = -2; dz <= 2; dz++) for (let dx = -1; dx <= 1; dx++) for (let y = g + 1; y <= g + 3; y++) if (D.al(x + dx, y, z + dz)) D.blokDegistir(x + dx, y, z + dz, 0);
-      if (ok) { O.araclar.push(yeniArac(['otomobil', 'otomobil', 'motosiklet', 'arazi', 'kamyon'][kara % 5], x + 0.5, g + 1, z + 0.5, r)); if (kara % 2 === 0) O.esyaBirak(x + 2.5, g + 1, z + 0.5, { tur: 'benzin', n: 1 }); kara++; }
+      if (ok) { O.araclar.push(yeniArac(['otomobil', 'otomobil', 'motosiklet', 'arazi', 'kamyon'][kara % 5], x + 0.5, D.yuzey(x + 0.5, z + 0.5), z + 0.5, r)); if (kara % 2 === 0) O.esyaBirak(x + 2.5, g + 1, z + 0.5, { tur: 'benzin', n: 1 }); kara++; }
     }
     // helikopter pisti
     for (let t = 0; t < 800; t++) {
@@ -884,13 +834,11 @@
         if (Math.abs(D.ust[(z + dz) * S + x + dx] - g) > 1 || D.al(x + dx, g + 3, z + dz)) { ok = false; break; }
       }
       if (!ok) continue;
-      const H = ['  #  # ', '  #  # ', '  #### ', '  #  # ', '  #  # '];
-      for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) {
-        for (let y = g + 1; y <= g + 2; y++) D.blokDegistir(x + dx, y, z + dz, 0);
-        const satir = H[dz + 2]; const isaret = satir && satir[dx + 3] === '#';
-        D.blokDegistir(x + dx, g + 1, z + dz, isaret ? B.BADANA : (Math.abs(dx) === 3 || Math.abs(dz) === 3) ? B.KIREMIT : B.BETON);
-      }
-      O.araclar.push(yeniArac('helikopter', x + 0.5, g + 2, z + 0.5, r));
+      // pist: blok değil, zemine serilmiş beton model
+      let py = 0; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) py = Math.max(py, D.yuzey(x + dx + 0.5, z + dz + 0.5));
+      D.pistler.push({ x: x + 0.5, z: z + 0.5, y: py }); D.parcaKirlet(x, z);
+      for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) D.dolu[(z + dz) * S + x + dx] = 1;
+      O.araclar.push(yeniArac('helikopter', x + 0.5, py + 0.1, z + 0.5, r));
       D.yerler.push({ ad: 'Helikopter Pisti', x, z });
       break;
     }
@@ -1018,7 +966,7 @@
   }
   function aracBin(a) {
     const p = O.oyuncu;
-    a.surucu = p; p.arac = a; p.parasut = false; p.bakYaw = 0; p.pitch = -0.25; p.kazma = null; p.tedavi = null; p.dolum = 0; p.h = 0.9;
+    a.surucu = p; p.arac = a; p.parasut = false; p.bakYaw = 0; p.pitch = -0.25; p.tedavi = null; p.dolum = 0; p.h = 0.9;
     G.ates = false; G.nisan = false;
     BB.Arayuz.toast(BB.ARAC[a.tur].ad + ': ileri/geri ve sağ/sol ile sür');
     a.yolcular = a.yolcular || [];
@@ -1123,6 +1071,24 @@
   const RENK = {};
   const renk = (h, a) => { const k = h + (a === undefined ? '' : a); return RENK[k] || (RENK[k] = BB.R.hex(h, a)); };
 
+  // Küre / silindir parçaları (PUBG tarzı yuvarlak model)
+  function sekil(ad, base, ox, oy, oz, rx, sx, sy, sz, r, pivot, rz) {
+    mm.set(base); M.tasi(mm, ox, oy, oz);
+    if (rz) M.donZ(mm, rz);
+    if (rx) M.donX(mm, rx);
+    if (pivot) M.tasi(mm, 0, -sy / 2, 0);
+    M.olcekle(mm, sx, sy, sz);
+    BB.R.sekil(ad, mm, r);
+  }
+  const kolM = M.yeni();
+  // Omuzdan dirseğe iki parçalı kol: üst kol + ön kol + el
+  function kol(base, x, y, omuz, dirsek, yan, renkKol, renkTen) {
+    kolM.set(base); M.tasi(kolM, x, y, 0); if (yan) M.donZ(kolM, yan); M.donX(kolM, omuz);
+    sekil('silindir', kolM, 0, -0.16, 0, 0, 0.14, 0.34, 0.14, renkKol);
+    M.tasi(kolM, 0, -0.32, 0); M.donX(kolM, dirsek);
+    sekil('silindir', kolM, 0, -0.14, 0, 0, 0.12, 0.3, 0.12, renkKol);
+    sekil('kure', kolM, 0, -0.31, 0, 0, 0.11, 0.12, 0.11, renkTen);
+  }
   function parca(base, ox, oy, oz, rx, sx, sy, sz, r, pivot, rz) {
     mm.set(base); M.tasi(mm, ox, oy, oz);
     if (rz) M.donZ(mm, rz);
@@ -1143,23 +1109,38 @@
     else if (d.emote === 'halay') { solKol = sagKol = Math.sin(d.t * 8) * 0.3; gov = Math.abs(Math.sin(d.t * 4)) * 0.08; kolZ = 0.25; }
     else if (d.emote === 'zeybek') { solKol = sagKol = -0.3; kolZ = 1.25; }
     else if (!d.silah) { solKol = sal; sagKol = -sal; }
-    const hy = gov;
-    parca(taban, -0.12, 0.85 + hy, 0, sal, 0.22, 0.85, 0.24, pant, true);
-    parca(taban, 0.12, 0.85 + hy, 0, -sal, 0.22, 0.85, 0.24, pant, true);
-    parca(taban, -0.12, 0.06 + hy, 0.02, 0, 0.24, 0.12, 0.3, bot);
-    parca(taban, 0.12, 0.06 + hy, 0.02, 0, 0.24, 0.12, 0.3, bot);
-    parca(taban, 0, 1.2 + hy, 0, 0, 0.52, 0.7, 0.3, govde);
-    parca(taban, 0, 1.7 + hy, 0, 0, 0.38, 0.38, 0.38, ten);
-    parca(taban, 0, 1.86 + hy, 0, 0, 0.42, 0.14, 0.42, kask);
-    parca(taban, 0, 1.72 + hy, -0.19, 0, 0.3, 0.06, 0.02, renk('#1b1b1b'));
-    parca(taban, -0.34, 1.52 + hy, 0, solKol, 0.17, 0.68, 0.2, govde, true, -kolZ);
-    parca(taban, 0.34, 1.52 + hy, 0, sagKol, 0.17, 0.68, 0.2, govde, true, kolZ);
+    const hy = gov, yelek = renk('#3b3f33'), canta = renk('#4a4636'), siyah = renk('#1b1b1b');
+    // bacaklar ve botlar
+    sekil('silindir', taban, -0.11, 0.92 + hy, 0, sal, 0.21, 0.86, 0.23, pant, true);
+    sekil('silindir', taban, 0.11, 0.92 + hy, 0, -sal, 0.21, 0.86, 0.23, pant, true);
+    parca(taban, -0.11, 0.07 + hy, -0.03, 0, 0.2, 0.14, 0.3, bot);
+    parca(taban, 0.11, 0.07 + hy, -0.03, 0, 0.2, 0.14, 0.3, bot);
+    // gövde, yelek, çanta
+    parca(taban, 0, 0.98 + hy, 0, 0, 0.38, 0.2, 0.24, pant);
+    sekil('silindir', taban, 0, 1.3 + hy, 0, 0, 0.46, 0.62, 0.3, govde);
+    if (d.yelek) parca(taban, 0, 1.33 + hy, 0, 0, 0.5, 0.4, 0.33, yelek);
+    parca(taban, 0, 1.33 + hy, 0.22, 0, 0.34, 0.42, 0.17, canta);
+    // boyun, baş, kask, yüz
+    sekil('silindir', taban, 0, 1.64 + hy, 0, 0, 0.12, 0.1, 0.12, ten);
+    sekil('kure', taban, 0, 1.77 + hy, 0, 0, 0.25, 0.29, 0.27, ten);
+    sekil('kure', taban, 0, 1.85 + hy, 0.01, 0, 0.31, 0.2, 0.33, kask);
+    parca(taban, 0, 1.78 + hy, -0.12, 0, 0.18, 0.04, 0.03, siyah);
+    // kollar
     if (d.silah && !d.emote) {
-      const W = BB.SILAHLAR[d.silah];
-      parca(taban, 0.08, 1.33 + hy, -0.5, d.pitch || 0, 0.08, 0.13, W.sinif === 'keskin' ? 1.0 : 0.75, renk(W.renk));
+      kol(taban, 0.27, 1.55 + hy, -1.05, -0.75, 0.15, govde, ten);
+      kol(taban, -0.27, 1.55 + hy, -1.25, -0.35, -0.35, govde, ten);
+      const W = BB.SILAHLAR[d.silah], L = W.sinif === 'keskin' ? 0.95 : W.sinif === 'smg' ? 0.5 : 0.75;
+      kolM.set(taban); M.tasi(kolM, 0.07, 1.36 + hy, -0.32); M.donX(kolM, d.pitch || 0);
+      parca(kolM, 0, 0, -L / 2 + 0.2, 0, 0.07, 0.13, L * 0.7, renk(W.renk));
+      sekil('silindir', kolM, 0, 0.02, -L + 0.05, Math.PI / 2, 0.04, L * 0.45, 0.04, siyah);
+      parca(kolM, 0, -0.12, -0.08, 0.2, 0.05, 0.16, 0.08, siyah);
+      parca(kolM, 0, -0.02, 0.18, 0, 0.06, 0.11, 0.2, renk(W.renk));
+    } else {
+      kol(taban, 0.29, 1.55 + hy, sagKol, -0.15, kolZ, govde, ten);
+      kol(taban, -0.29, 1.55 + hy, solKol, -0.15, -kolZ, govde, ten);
     }
     if (d.isaret) parca(taban, 0, 2.35, 0, 0, 0.18, 0.18, 0.18, renk(d.isaret), false);
-    if (d.parasut) { parca(taban, 0, 3.4, 0, 0, 2.6, 0.25, 2.2, renk('#d23b2b')); parca(taban, 0, 2.6, 0, 0, 0.04, 1.4, 0.04, renk('#ddd')); }
+    if (d.parasut) { sekil('kure', taban, 0, 3.5, 0, 0, 3.0, 1.0, 2.6, renk('#d23b2b')); for (const sx of [-0.9, 0.9]) parca(taban, sx * 0.6, 2.75, 0, 0, 0.02, 1.4, 0.02, renk('#dddddd'), false, sx * -0.5); }
   };
 
   function gokRengi() {
@@ -1198,6 +1179,7 @@
     Rs.sisUzak = uzak; Rs.sisYakin = uzak * 0.45;
     gl.clearColor(gk.c[0], gk.c[1], gk.c[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    BB.R.gokyuzu(gk.c, [gk.c[0] * 0.55, gk.c[1] * 0.72, Math.min(1, gk.c[2] * 1.02)], Math.asin(BB.clamp(d[1], -1, 1)), Math.tan(fov / 2));
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
 
     // Opak dünya
@@ -1220,7 +1202,7 @@
       if (!b.canli || b.arac || b.yolcuArac || b.ucakta) continue;
       if (Math.hypot(b.x - p.x, b.z - p.z) > uzak + 5) continue;
       if (!koni.kutu(b.x - 1, b.y, b.z - 1, b.x + 1, b.y + 3.5, b.z + 1)) continue;
-      O.askerCiz(b.x, b.y, b.z, b.yaw, b.kiyafet, { yurume: b.yurume, silah: b.silahlar[0] && b.silahlar[0].k, dusmus: b.dusmus, isaret: b.takim === p.takim ? '#29d3ff' : null, parasut: b.parasut, pitch: b.pitch });
+      O.askerCiz(b.x, b.y, b.z, b.yaw, b.kiyafet, { yelek: b.yelek, yurume: b.yurume, silah: b.silahlar[0] && b.silahlar[0].k, dusmus: b.dusmus, isaret: b.takim === p.takim ? '#29d3ff' : null, parasut: b.parasut, pitch: b.pitch });
     }
     for (const e of O.esyalar) {
       if (Math.abs(e.x - p.x) > 60 || Math.abs(e.z - p.z) > 60) continue;
@@ -1240,17 +1222,6 @@
       M.birim(mm); M.tasi(mm, k.x, k.y + 0.6, k.z); M.olcekle(mm, 1.2, 1.2, 1.2); BB.R.kutu(mm, renk('#c8102e'));
       M.birim(mm); M.tasi(mm, k.x, k.y + 0.6, k.z); M.olcekle(mm, 1.25, 0.2, 1.25); BB.R.kutu(mm, renk('#f2f2f2'));
       if (!k.indi) { M.birim(mm); M.tasi(mm, k.x, k.y + 4, k.z); M.olcekle(mm, 3, 0.3, 3); BB.R.kutu(mm, renk('#e8e8e8')); }
-    }
-    // hedef blok çerçevesi
-    if (p.mod === 'insa' && p.hedefBlok && p.canli) {
-      const h = p.hedefBlok, kr = renk('#000000', 0.9), t = 0.03;
-      for (const [ox, oy, oz, sx, sy, sz] of [
-        [0.5, 0, 0, 1, t, t], [0.5, 1, 0, 1, t, t], [0.5, 0, 1, 1, t, t], [0.5, 1, 1, 1, t, t],
-        [0, 0.5, 0, t, 1, t], [1, 0.5, 0, t, 1, t], [0, 0.5, 1, t, 1, t], [1, 0.5, 1, t, 1, t],
-        [0, 0, 0.5, t, t, 1], [1, 0, 0.5, t, t, 1], [0, 1, 0.5, t, t, 1], [1, 1, 0.5, t, t, 1]]) {
-        M.birim(mm); M.tasi(mm, h.x + ox, h.y + oy, h.z + oz); M.olcekle(mm, sx + 0.01, sy + 0.01, sz + 0.01); BB.R.kutu(mm, kr, 1);
-      }
-      BB.R.gl.uniform1f(BB.R.pV.u.uUnlit, 0);
     }
     BB.R.varlikBitir();
 
@@ -1293,31 +1264,36 @@
       BB.R.varlikBasla(proj, [0, 0, 0], false);
       const sal = Math.sin(O.zaman * 9) * Math.min(1, Math.hypot(p.vx, p.vz) / 4) * 0.015;
       M.birim(taban);
-      if (p.mod === 'insa') {
-        M.tasi(taban, 0.32, -0.3 + sal, -0.55); M.donY(taban, 0.5); M.donX(taban, 0.3);
-        const kaz = p.kazma ? Math.sin(O.zaman * 25) * 0.1 : 0;
-        M.donX(taban, kaz);
-        mm.set(taban); M.olcekle(mm, 0.2, 0.2, 0.2); BB.R.kutu(mm, renk(BB.BLOK[p.secBlok][5]));
-        mm.set(taban); M.tasi(mm, 0.05, -0.12, 0.12); M.olcekle(mm, 0.1, 0.1, 0.3); BB.R.kutu(mm, renk('#c99a6e'));
-      } else if (w) {
+      if (w) {
         const nis = p.nisan ? 1 : 0;
         const dol = p.dolum ? Math.sin(Math.min(1, (W.dolum - p.dolum) / W.dolum) * Math.PI) : 0;
         M.tasi(taban, BB.lerp(0.26, 0, nis), BB.lerp(-0.25, -0.14, nis) + sal - dol * 0.18, BB.lerp(-0.68, -0.5, nis) + p.geriTepme * 0.06);
         M.donX(taban, p.geriTepme * 0.08 - dol * 0.5);
         M.donZ(taban, dol * 0.4);
         const L = W.sinif === 'keskin' ? 0.85 : W.sinif === 'smg' ? 0.45 : W.sinif === 'pompali' ? 0.72 : 0.62;
-        const kap = BB.Ilerleme.kaplama();
-        parca(taban, 0, 0, -L / 2 + 0.1, 0, 0.06, 0.09, L, renk(kap.renk || W.renk));
-        if (kap.ikinci) { parca(taban, 0, 0.046, -L / 2 + 0.1, 0, 0.062, 0.012, L * 0.85, renk(kap.ikinci)); parca(taban, 0, -0.03, -L / 2 + 0.1, 0, 0.062, 0.012, L * 0.6, renk(kap.ikinci)); }
+        const kap = BB.Ilerleme.kaplama(), ana = renk(kap.renk || W.renk), siyah = renk('#121212'), gri = renk('#2a2a2a');
+        const kk = p.kiyafet || BB.KIYAFETLER[0], kolR = renk(kk.govde), eldiven = renk('#3a3226');
+        // gövde (alıcı), el kundağı, dipçik, kabza
+        parca(taban, 0, 0, -0.18, 0, 0.065, 0.1, 0.42, ana);
+        parca(taban, 0, -0.005, -0.18 - L * 0.45, 0, 0.06, 0.085, L * 0.5, gri);
+        parca(taban, 0, -0.01, 0.12, 0, 0.055, 0.1, 0.22, ana);
+        parca(taban, 0, -0.1, -0.02, 0.3, 0.045, 0.13, 0.06, siyah);
+        if (kap.ikinci) parca(taban, 0, 0.05, -0.18, 0, 0.067, 0.012, 0.4, renk(kap.ikinci));
+        // namlu (silindir)
+        sekil('silindir', taban, 0, 0.015, -0.2 - L * 0.75, Math.PI / 2, 0.028, L * 0.5, 0.028, siyah);
         const ek = w.ek || {};
-        if (ek.nisan) parca(taban, 0, 0.085, -0.2, 0, 0.05, 0.05, ek.nisan === 'durbun4' ? 0.24 : 0.08, renk(ek.nisan === 'durbun4' ? '#111111' : '#333333'));
-        if (ek.namlu) parca(taban, 0, 0.02, -L - 0.12, 0, 0.045, 0.045, 0.22, renk('#0a0a0a'));
-        if (ek.sarjor) parca(taban, 0, -0.16, -0.12, 0.25, 0.045, 0.14, 0.07, renk('#151515'));
-        parca(taban, 0, 0.02, -L + 0.05, 0, 0.025, 0.025, 0.25, renk('#111111'));
-        parca(taban, 0, -0.09, -0.12, 0.25, 0.045, 0.14, 0.07, renk('#151515'));
-        parca(taban, 0, 0.075, -0.15, 0, 0.04, 0.05, 0.16, renk('#0d0d0d'));
-        parca(taban, 0, -0.07, 0.05, 0, 0.07, 0.12, 0.12, renk('#c99a6e'));
-        parca(taban, -0.04, -0.05, -0.32, 0, 0.07, 0.07, 0.12, renk('#c99a6e'));
+        if (ek.namlu) sekil('silindir', taban, 0, 0.015, -0.25 - L * 1.05, Math.PI / 2, 0.045, 0.22, 0.045, siyah);
+        // şarjör
+        parca(taban, 0, -0.13, -0.24, 0.22, 0.045, ek.sarjor ? 0.2 : 0.15, 0.075, siyah);
+        // nişangâh / dürbün
+        if (ek.nisan === 'durbun4' || W.zum >= 4) sekil('silindir', taban, 0, 0.1, -0.2, Math.PI / 2, 0.055, 0.28, 0.055, siyah);
+        else if (ek.nisan) parca(taban, 0, 0.08, -0.15, 0, 0.04, 0.05, 0.08, gri);
+        else parca(taban, 0, 0.07, -0.05, 0, 0.02, 0.04, 0.03, siyah);
+        // eller ve kollar
+        sekil('kure', taban, 0, -0.07, 0.02, 0, 0.085, 0.09, 0.11, eldiven);
+        sekil('silindir', taban, 0.04, -0.13, 0.3, 0.9, 0.085, 0.4, 0.085, kolR);
+        sekil('kure', taban, -0.02, -0.06, -0.33, 0, 0.085, 0.08, 0.11, eldiven);
+        sekil('silindir', taban, -0.1, -0.13, -0.12, 1.1, 0.085, 0.42, 0.085, kolR, false, -0.5);
         if (p.geriTepme > 0.7) parca(taban, 0, 0.02, -L - 0.08, 0, 0.08, 0.08, 0.08, renk('#ffd27a', 1), false);
       }
       BB.R.varlikBitir();

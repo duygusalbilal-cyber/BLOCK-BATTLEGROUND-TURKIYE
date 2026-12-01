@@ -47,14 +47,6 @@
     ['AWM', 'M24', 'AUG', 'KNT-76', 'MPT-76']
   ];
 
-  BB.TARIFLER = [
-    { ad: 'Tahta ×4', ver: { tur: 'blok', id: B.TAHTA, n: 4 }, gerek: [[B.KUTUK, 1]] },
-    { ad: 'Kesme Taş ×2', ver: { tur: 'blok', id: B.KESME, n: 2 }, gerek: [[B.TAS, 3]] },
-    { ad: 'Kerpiç ×2', ver: { tur: 'blok', id: B.KERPIC, n: 2 }, gerek: [[B.TOPRAK, 3]] },
-    { ad: 'Cam ×1', ver: { tur: 'blok', id: B.CAM, n: 1 }, gerek: [[B.KUM, 3]] },
-    { ad: 'Çini ×2', ver: { tur: 'blok', id: B.CINI, n: 2 }, gerek: [[B.KUM, 2], [B.TAS, 1]] },
-    { ad: 'Sargı Bezi', ver: { tur: 'sargi', n: 1 }, gerek: [[B.YAPRAK, 4]] }
-  ];
 
   // ---------------- SAVAŞÇI ----------------
   class Savasci {
@@ -65,7 +57,7 @@
       this.hp = 100; this.yelek = 0; this.kask = 0; this.canli = true; this.dusmus = false; this.kanama = 100;
       this.oldurme = 0; this.hasarVerilen = 0; this.yerde = false; this.suda = false; this.parasut = false;
       this.silahlar = [null, null]; this.aktif = 0; this.mermi = { '5.56': 0, '7.62': 0, '9mm': 0, '.45': 0, '.300': 0, '12': 0 };
-      this.ilkyardim = 0; this.sargi = 0; this.bomba = 0; this.benzin = 0; this.bloklar = {};
+      this.ilkyardim = 0; this.sargi = 0; this.bomba = 0; this.benzin = 0;
       this.atesBekle = 0; this.dolum = 0; this.geriTepme = 0; this.yurume = 0; this.canlandirma = 0;
     }
     silah() { return this.silahlar[this.aktif]; }
@@ -170,7 +162,7 @@
     else if (t < 0.83) sonuc.push({ tur: 'kask', n: Math.min(3, 1 + nadir + (r() < 0.2 ? 1 : 0)) });
     else if (t < 0.93) sonuc.push({ tur: 'eklenti', k: sec(Object.keys(BB.EKLENTILER)) });
     else if (t < 0.96) sonuc.push({ tur: 'benzin', n: 1 });
-    else sonuc.push({ tur: 'blok', id: sec([B.KESME, B.TAHTA, B.BETON]), n: 16 });
+    else sonuc.push({ tur: 'sargi', n: 5 });
     if (nadir >= 2) sonuc.push({ tur: 'ilkyardim', n: 1 });
     return sonuc;
   };

@@ -1,11 +1,11 @@
 'use strict';
 // Prosedürel blok dokuları: hiçbir görsel dosyaya ihtiyaç duymadan 16x16 piksellik doku atlası üretir.
 (function () {
-  const TS = 16, N = 16;
+  const TS = 64, N = 16; // 64 piksellik yumuşak dokular (1024×1024 atlas)
   const ADLAR = ['cimen_ust', 'cimen_yan', 'toprak', 'tas', 'kum', 'kar', 'kar_yan', 'kutuk_yan', 'kutuk_ust', 'yaprak',
     'su', 'tugla', 'kesme', 'kiremit', 'cam', 'tahta', 'mermer', 'tuf', 'cay', 'zeytin', 'beton', 'asfalt', 'kuru',
     'sandik_yan', 'sandik_ust', 'koyu_ahsap', 'kuruot_ust', 'kuruot_yan', 'mardin', 'cini', 'badana', 'anakaya',
-    'kerpic', 'kursun', 'yaprak_duz', 'zeytin_duz', 'govde', 'cam_yaprak', 'cali_duz'];
+    'kerpic', 'kursun', 'yaprak_duz', 'zeytin_duz', 'govde', 'cam_yaprak', 'cali_duz', 'yol', 'pist'];
   BB.TILE = {};
   ADLAR.forEach((t, i) => { BB.TILE[t] = i; });
 
@@ -42,12 +42,13 @@
     ['Ana Kaya', 'anakaya', 'anakaya', 'anakaya', 1, '#37373a'],
     ['Kerpiç', 'kerpic', 'kerpic', 'kerpic', 1, '#b28e66'],
     ['Kurşun Kubbe', 'kursun', 'kursun', 'kursun', 1, '#7d828c'],
-    ['Ağaç Gövdesi', 'govde', 'govde', 'govde', 5, '#2f5a26']
+    ['Ağaç Gövdesi', 'govde', 'govde', 'govde', 5, '#2f5a26'],
+    ['Kaya', 'tuf', 'tuf', 'tuf', 5, '#d6b48c']
   ];
   BB.B = {
     HAVA: 0, CIMEN: 1, TOPRAK: 2, TAS: 3, KUM: 4, KAR: 5, KUTUK: 6, YAPRAK: 7, SU: 8, TUGLA: 9, KESME: 10, KIREMIT: 11,
     CAM: 12, TAHTA: 13, MERMER: 14, TUF: 15, CAY: 16, ZEYTIN: 17, BETON: 18, ASFALT: 19, KURU: 20, SANDIK: 21,
-    KOYUAHSAP: 22, BOZKIR: 23, MARDIN: 24, CINI: 25, BADANA: 26, ANAKAYA: 27, KERPIC: 28, KURSUN: 29, GOVDE: 30
+    KOYUAHSAP: 22, BOZKIR: 23, MARDIN: 24, CINI: 25, BADANA: 26, ANAKAYA: 27, KERPIC: 28, KURSUN: 29, GOVDE: 30, KAYA: 31
   };
   // Kırma süresi (saniye) – yumuşak bloklar hızlı, taş türleri yavaş kırılır
   BB.KIRMA = (b) => {
@@ -162,10 +163,70 @@
       govde: (x) => nz(x % 5 === 0 ? [72, 56, 40] : [92, 72, 52], 4),
       cali_duz: (x, y) => nz([66 + y, 108 + y, 48], 6)
     };
+    // Döşenebilir (kenarları birleşen) değer gürültüsü
+    const tn = (u, v, f, tohum) => {
+      const x = u * f, y = v * f, xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+      const h = (a, b) => { a = ((a % f) + f) % f; b = ((b % f) + f) % f; let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(tohum, 144665); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+      const s = t => t * t * (3 - 2 * t), sx = s(xf), sy = s(yf);
+      const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+      return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+    };
+    const fbm = (u, v, t) => 0.45 * tn(u, v, 4, t) + 0.27 * tn(u, v, 8, t + 1) + 0.17 * tn(u, v, 16, t + 2) + 0.11 * tn(u, v, 32, t + 3);
+    const kar_ = (a, b, t) => [cl(a[0] + (b[0] - a[0]) * t), cl(a[1] + (b[1] - a[1]) * t), cl(a[2] + (b[2] - a[2]) * t), 255];
+    const zemin = (a, b, t) => (u, v) => { const n = fbm(u, v, t); const k = kar_(a, b, n); const g = (tn(u, v, 64, t + 9) - 0.5) * 10; return [cl(k[0] + g), cl(k[1] + g), cl(k[2] + g), 255]; };
+    const harc = (u, v, satir, sutun, kalin, tas, harcR, t) => {
+      const r2 = v * satir, ri = Math.floor(r2), off = (ri % 2) * 0.5, c2 = u * sutun + off, ci = Math.floor(c2);
+      if (r2 - ri < kalin || c2 - ci < kalin * satir / sutun * 1.2) return harcR.concat(255);
+      const hv = tn((ci % sutun) / sutun + 0.01, ri / satir + 0.01, 64, t) * 0.25 - 0.12, n = fbm(u, v, t) * 0.18;
+      return [cl(tas[0] * (1 + hv + n - 0.08)), cl(tas[1] * (1 + hv + n - 0.08)), cl(tas[2] * (1 + hv + n - 0.08)), 255];
+    };
+    const P2 = {
+      cimen_ust: zemin([68, 100, 42], [132, 156, 74], 11),
+      kuruot_ust: zemin([142, 130, 82], [190, 176, 114], 12),
+      toprak: zemin([96, 76, 56], [146, 116, 84], 13),
+      kum: zemin([190, 176, 134], [226, 212, 172], 14),
+      kar: zemin([222, 230, 238], [252, 253, 255], 15),
+      kuru: zemin([146, 114, 80], [186, 152, 110], 16),
+      asfalt: zemin([48, 50, 54], [74, 76, 80], 17),
+      tas: (u, v) => { const n = fbm(u, v, 18), c = Math.abs(tn(u, v, 8, 19) - 0.5) < 0.025 ? -35 : 0; const k = kar_([104, 102, 98], [164, 160, 152], n); return [cl(k[0] + c), cl(k[1] + c), cl(k[2] + c), 255]; },
+      yol: (u, v) => {
+        const k = zemin([50, 52, 56], [72, 74, 78], 20)(u, v);
+        if (Math.abs(u - 0.5) < 0.025 && (v % 0.5) < 0.28) return [214, 206, 180, 255];
+        if (u < 0.04 || u > 0.96) return [190, 188, 180, 255];
+        return k;
+      },
+      pist: (u, v) => {
+        const k = zemin([140, 140, 138], [168, 168, 164], 21)(u, v);
+        const x = u - 0.5, y = v - 0.5, r = Math.hypot(x, y);
+        if (r > 0.38 && r < 0.42) return [230, 190, 40, 255];
+        if ((Math.abs(x + 0.12) < 0.03 || Math.abs(x - 0.12) < 0.03) && Math.abs(y) < 0.2) return [240, 240, 236, 255];
+        if (Math.abs(y) < 0.025 && Math.abs(x) < 0.12) return [240, 240, 236, 255];
+        return k;
+      },
+      badana: (u, v) => { const n = fbm(u, v, 22); return kar_([214, 208, 196], [238, 234, 226], n); },
+      beton: (u, v) => { const n = fbm(u, v, 23) * 0.8 + tn(u * 0.2, v, 32, 24) * 0.2; return kar_([136, 136, 134], [172, 172, 168], n); },
+      tugla: (u, v) => harc(u, v, 8, 4, 0.12, [156, 70, 50], [186, 180, 168], 25),
+      kesme: (u, v) => harc(u, v, 4, 2, 0.05, [190, 180, 158], [150, 142, 126], 26),
+      mardin: (u, v) => harc(u, v, 4, 2, 0.05, [218, 194, 144], [182, 158, 114], 27),
+      kerpic: (u, v) => harc(u, v, 5, 2, 0.06, [178, 142, 102], [140, 112, 82], 28),
+      koyu_ahsap: (u, v) => { const p = Math.floor(u * 4), f = u * 4 - p; if (f < 0.05) return [40, 28, 18, 255]; const g = Math.sin(v * 40 + tn(u, v, 8, 30) * 6) * 0.06, k = tn(p / 4, 0, 4, 31) * 0.2; return [cl(96 * (1 + g + k - 0.1)), cl(66 * (1 + g + k - 0.1)), cl(42 * (1 + g + k - 0.1)), 255]; },
+      tahta: (u, v) => { const p = Math.floor(v * 4), f = v * 4 - p; if (f < 0.05) return [96, 70, 44, 255]; const g = Math.sin(u * 40 + tn(u, v, 8, 32) * 6) * 0.06, k = tn(0, p / 4, 4, 33) * 0.2; return [cl(170 * (1 + g + k - 0.1)), cl(134 * (1 + g + k - 0.1)), cl(88 * (1 + g + k - 0.1)), 255]; },
+      kiremit: (u, v) => { const r2 = v * 6, f = r2 - Math.floor(r2), s = 0.72 + 0.28 * Math.sin(f * Math.PI), c = (u * 8 + (Math.floor(r2) % 2) * 0.5) % 1 < 0.06 ? 0.8 : 1, n = fbm(u, v, 34) * 0.15; return [cl(170 * s * c * (1 + n)), cl(76 * s * c * (1 + n)), cl(50 * s * c * (1 + n)), 255]; },
+      cam: (u, v) => { if (u < 0.06 || v < 0.06 || u > 0.94 || v > 0.94 || Math.abs(u - 0.5) < 0.02) return [226, 228, 230, 255]; const t = v * 0.6 + (Math.abs(u - v) < 0.08 ? 0.35 : 0); return kar_([96, 130, 160], [190, 214, 230], t).slice(0, 3).concat(150); },
+      yaprak_duz: zemin([46, 82, 36], [86, 124, 54], 35),
+      cam_yaprak: zemin([30, 62, 38], [62, 98, 54], 36),
+      cali_duz: zemin([56, 94, 40], [98, 136, 62], 37),
+      zeytin_duz: zemin([96, 112, 78], [140, 152, 110], 38),
+      govde: (u, v) => { const n = tn(u, v * 0.25, 16, 39); return kar_([62, 46, 32], [104, 82, 58], n); },
+      tuf: (u, v) => { const n = fbm(u, v, 40), s = Math.sin(v * 14 + n * 4) * 0.06; const k = kar_([196, 162, 124], [228, 196, 156], n); return [cl(k[0] * (1 + s)), cl(k[1] * (1 + s)), cl(k[2] * (1 + s)), 255]; },
+      mermer: (u, v) => { const n = fbm(u, v, 41), vein = Math.abs(Math.sin((u + n * 0.6) * 9)) < 0.05 ? -40 : 0; return [cl(234 + vein), cl(231 + vein), cl(224 + vein), 255]; },
+      su: (u, v) => { const n = fbm(u, v, 42); return kar_([30, 84, 150], [60, 120, 180], n).slice(0, 3).concat(185); },
+      kursun: (u, v) => { if ((u * 6) % 1 < 0.06) return [92, 98, 108, 255]; return kar_([112, 118, 128], [138, 144, 152], fbm(u, v, 43)); }
+    };
     ADLAR.forEach((ad, ti) => {
-      const f = P[ad];
+      const f = P[ad], f2 = P2[ad], k = TS / 16;
       for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
-        const col = f(x, y);
+        const col = f2 ? f2((x + 0.5) / TS, (y + 0.5) / TS) : f(Math.floor(x / k), Math.floor(y / k));
         const tx = (ti % N) * TS + x, ty = Math.floor(ti / N) * TS + y;
         const o = (ty * c.width + tx) * 4;
         d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = col[3];

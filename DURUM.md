@@ -1,4 +1,6 @@
-# Geliştirme Durumu — v0.8
+# Geliştirme Durumu — v0.9
+
+> v0.9: İnşa sistemi tamamen kaldırıldı (blok kırma/koyma, üretim, sandık, Serbest İnşa). Yerine Eğitim Alanı geldi. Görünüm PUBG Mobile'a yaklaştırıldı: yol şeritleri, kaya modeli peribacaları, model helikopter pisti, 64 px dokular, gökyüzü geçişi, yuvarlak asker ve silah modelleri.
 
 Proje belgesinin 15. maddesi gereği: **hiçbir özellik çalışıyormuş gibi gösterilmez.** Aşağıdaki tablo bu sürümde gerçekte neyin olduğunu gösterir.
 
@@ -10,13 +12,13 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | Gerçek zamanlı 3B motor | ✅ | Bağımlılıksız WebGL 1; telefonda ve bilgisayarda tarayıcıda çalışır |
 | Blok dünyası | ✅ | 160×160×64 blok harita, 16×16 parçalara bölünmüş ağ |
 | PUBG tarzı arazi | ✅ | Arazi bloklardan değil tek parça pürüzsüz yüzey ağıyla çizilir (dik yamaçlar kaya dokulu), çatılar eğimli kırma çatı modelleri, çalılar yuvarlak modeller; doğal zemin eğimli ve pürüzsüz çizilir, karakterler/araçlar yamaçları basamaksız izler; arazi üretimi yumuşatıldı; ağaçlar düşük poligonlu modeller (çam, yapraklı, zeytin), kesilebilir. Binalar blok yapıdadır |
-| Dokular | ⚠️ | 29 blok türü için prosedürel 16 px dokular; yüksek çözünürlüklü doku yok |
+| Dokular | ⚠️ | Prosedürel, döşenebilir 64 px yumuşak dokular (gürültü tabanlı); fotoğraf gerçekçiliğinde doku yok |
 | Işıklandırma / gölge | ⚠️ | Köşe gölgelendirmesi (ambient occlusion) ve yüz bazlı ışık var; gerçek zamanlı gölge haritası yok |
 | Su, ateş, duman, sis, patlama | ⚠️ | Saydam su, parçacıklı patlama/duman, mesafe sisi; yansıma ve dalga yok |
 | Dinamik hava | ✅ | Bölgeye göre yağmur, sis, kar, toz; zamanla açılıp kapanır |
 | Gece-gündüz döngüsü | ✅ | 8 dakikalık döngü |
-| Karakter / silah animasyonu | ⚠️ | Bloklu asker modeli: yürüme, yere düşme, paraşüt, selam/halay/zeybek; birinci şahıs silahta geri tepme ve şarjör animasyonu. İskelet animasyonu yok |
-| AAA kalite modeller | ❌ | Bu aşamada bilinçli olarak blok estetik kullanıldı |
+| Karakter / silah animasyonu | ⚠️ | Yuvarlak hatlı asker modeli (küre baş, kask, yelek, sırt çantası, silindir kol/bacak): yürüme, yere düşme, paraşüt, selam/halay/zeybek; birinci şahıs silahta geri tepme ve şarjör animasyonu. İskelet animasyonu yok |
+| AAA kalite modeller | ❌ | Düşük poligonlu modeller; PUBG Mobile seviyesinde taranmış modeller yok |
 
 ## 2. Performans
 | Özellik | Durum | Not |
@@ -48,7 +50,6 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | Gizli alanlar | ✅ | Her haritada çini döşeli gizli oda ve nadir sandık |
 | Bölgesel mimari | ✅ | 7 yapı stili + han/çarşı (kurşun kubbe, çini bant), kale, antik kent, liman, fabrika |
 | Bölgesel hava ve senaryo | ⚠️ | Her bölgenin kendi havası ve senaryo açıklaması var; mevsim döngüsü yok |
-| Keşif modu | ⚠️ | Serbest İnşa modu keşif için de kullanılır; ayrı görev sistemi yok |
 | Türkçe tabelalar | ⚠️ | Haritada yer adları Türkçe etiketlenir; 3B dünya içinde yazılı tabela yok |
 | Özgün müzik | ⚠️ | Hicaz makamından esinlenen, darbuka ritimli prosedürel müzik (Web Audio). Kayıtlı stüdyo müziği değil |
 | 23 Nisan / 19 Mayıs / 30 Ağustos / 29 Ekim | ✅ | Tarihe göre otomatik etkinlik bandı ve kıyafet |
@@ -63,7 +64,7 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 | Profil ve istatistik | ✅ | Cihazda yerel olarak saklanır |
 | Arkadaş davet, takım kurma, hazır ol | ❌ | Sunucu gerektirir |
 
-## 9–10. Savaş ve inşa
+## 9–10. Savaş
 | Özellik | Durum | Not |
 |---|---|---|
 | 13 silah, geri tepme, sapma, şarjör, dürbün | ✅ | Yerli MPT-76 ve KNT-76, saçmalı S686 dahil |

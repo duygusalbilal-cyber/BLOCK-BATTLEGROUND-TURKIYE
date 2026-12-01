@@ -158,7 +158,7 @@
     // OSM → ızgara
     const enlemBoy = (lat, lon) => [(lon - kutu.bati) / (kutu.dogu - kutu.bati) * S, (kutu.kuzey - lat) / (kutu.kuzey - kutu.guney) * S];
     const su = new Uint8Array(S * S), yol = new Uint8Array(S * S), orman = new Uint8Array(S * S), bina = new Uint16Array(S * S);
-    const yerler = [];
+    const yerler = [], yolCizgileri = [];
     if (osm && osm.elements) {
       for (const el of osm.elements) {
         const t = el.tags || {};
@@ -177,9 +177,16 @@
         if (!el.geometry) continue;
         const p = el.geometry.map(g => enlemBoy(g.lat, g.lon));
         if (t.highway) {
-          // 1 blok = 25–42 m olduğundan yalnızca ana yollar çizilir (ara yollar haritayı kaplamasın)
-          const ana = /^(motorway|trunk|primary|secondary)$/.test(t.highway), orta = t.highway === 'tertiary';
-          if (!ana && !(orta && olcek <= 32)) continue;
+          // Ölçeğe göre yol seçimi: ana yollar hep, ara yollar yalnızca daha ayrıntılı haritalarda
+          const hw = t.highway;
+          let w = 0, tile = 'yol';
+          if (/^(motorway|trunk|primary)$/.test(hw)) w = 4.2;
+          else if (hw === 'secondary') w = 3.6;
+          else if (hw === 'tertiary') w = olcek <= 36 ? 3 : 0;
+          else if (/^(residential|unclassified)$/.test(hw)) w = olcek <= 26 ? 2.4 : 0;
+          else if (hw === 'track') { w = olcek <= 32 ? 2 : 0; tile = 'toprak'; }
+          if (!w) continue;
+          yolCizgileri.push({ p, w, tile });
           for (let i = 1; i < p.length; i++) cizgi(yol, S, p[i - 1], p[i], 1, 1);
         } else if (t.waterway) {
           for (let i = 1; i < p.length; i++) cizgi(su, S, p[i - 1], p[i], 2, t.waterway === 'river' ? 2 : 1);
@@ -192,7 +199,7 @@
     const SIRA = { city: 0, town: 1, suburb: 2, village: 3, quarter: 4, neighbourhood: 5, hamlet: 6 };
     yerler.sort((a, b) => SIRA[a.tur] - SIRA[b.tur]);
     const veri = {
-      S, olcek, dikey, hm, su, yol, orman, bina, yerler: yerler.slice(0, 40), merkez: k, kutu,
+      S, olcek, dikey, hm, su, yol, yolCizgileri, orman, bina, yerler: yerler.slice(0, 40), merkez: k, kutu,
       osmVar: !!osm, osmHata, kaynak: G.KAYNAK
     };
     G.onbellek[anahtar] = veri;

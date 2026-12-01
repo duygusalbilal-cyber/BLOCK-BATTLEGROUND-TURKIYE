@@ -63,6 +63,35 @@ void main(){
   gl_FragColor=vC;
 }`;
 
+  const VS_G = `
+attribute vec2 aPos; varying float vY;
+uniform float uPitch, uTan;
+void main(){ vY = sin(uPitch) + aPos.y * uTan * cos(uPitch); gl_Position = vec4(aPos, 0.999, 1.0); }`;
+  const FS_G = `
+precision mediump float; varying float vY;
+uniform vec3 uUfuk, uTepe;
+void main(){ float t = smoothstep(-0.05, 0.55, vY); gl_FragColor = vec4(mix(uUfuk, uTepe, t), 1.0); }`;
+  function kureMesh(dil, kat) {
+    const v = [];
+    const P = (i, j) => { const t = j / kat * Math.PI, f = i / dil * Math.PI * 2; return [Math.sin(t) * Math.cos(f) * 0.5, Math.cos(t) * 0.5, Math.sin(t) * Math.sin(f) * 0.5]; };
+    for (let j = 0; j < kat; j++) for (let i = 0; i < dil; i++) {
+      const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
+      for (const q of [a, c, b, a, d, c]) v.push(q[0], q[1], q[2], q[0] * 2, q[1] * 2, q[2] * 2);
+    }
+    return new Float32Array(v);
+  }
+  function kapaliSilindir(n) {
+    const v = [];
+    for (let i = 0; i < n; i++) {
+      const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+      const x0 = Math.cos(a0) * 0.5, z0 = Math.sin(a0) * 0.5, x1 = Math.cos(a1) * 0.5, z1 = Math.sin(a1) * 0.5;
+      const nx = Math.cos((a0 + a1) / 2), nz = Math.sin((a0 + a1) / 2);
+      for (const q of [[x1, -0.5, z1], [x0, -0.5, z0], [x0, 0.5, z0], [x1, -0.5, z1], [x0, 0.5, z0], [x1, 0.5, z1]]) v.push(q[0], q[1], q[2], nx, 0, nz);
+      for (const q of [[0, 0.5, 0], [x1, 0.5, z1], [x0, 0.5, z0]]) v.push(q[0], q[1], q[2], 0, 1, 0);
+      for (const q of [[0, -0.5, 0], [x0, -0.5, z0], [x1, -0.5, z1]]) v.push(q[0], q[1], q[2], 0, -1, 0);
+    }
+    return new Float32Array(v);
+  }
   function derle(gl, tur, kaynak) {
     const s = gl.createShader(tur);
     gl.shaderSource(s, kaynak); gl.compileShader(s);
@@ -116,6 +145,10 @@ void main(){
     R.pD = program(gl, VS_D, FS_D);
     R.pV = program(gl, VS_V, FS_V);
     R.pP = program(gl, VS_P, FS_P);
+    R.pG = program(gl, VS_G, FS_G);
+    R.gBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, R.gBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    R.sekiller = {};
+    for (const [ad, veri] of [['kure', kureMesh(12, 8)], ['silindir', kapaliSilindir(10)]]) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, veri, gl.STATIC_DRAW); R.sekiller[ad] = { b, n: veri.length / 6 }; }
     const atlas = BB.atlasOlustur();
     R.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, R.tex);
@@ -202,6 +235,32 @@ void main(){
     gl.uniform4fv(P.u.uColor, renk);
     if (unlit !== undefined) gl.uniform1f(P.u.uUnlit, unlit);
     gl.drawArrays(gl.TRIANGLES, 0, 36);
+  };
+  // Küre / silindir çizimi (karakter ve silah modelleri için)
+  R.sekil = function (ad, m, renk) {
+    const gl = R.gl, P = R.pV, s = R.sekiller[ad];
+    gl.bindBuffer(gl.ARRAY_BUFFER, s.b);
+    gl.vertexAttribPointer(P.a.aPos, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribPointer(P.a.aNorm, 3, gl.FLOAT, false, 24, 12);
+    gl.uniformMatrix4fv(P.u.uModel, false, m);
+    gl.uniform4fv(P.u.uColor, renk);
+    gl.drawArrays(gl.TRIANGLES, 0, s.n);
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.kup);
+    gl.vertexAttribPointer(P.a.aPos, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribPointer(P.a.aNorm, 3, gl.FLOAT, false, 24, 12);
+  };
+  // Gökyüzü renk geçişi (ufuk → tepe)
+  R.gokyuzu = function (ufuk, tepe, pitch, tanYari) {
+    const gl = R.gl, P = R.pG;
+    gl.useProgram(P.p);
+    gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+    gl.uniform3fv(P.u.uUfuk, ufuk); gl.uniform3fv(P.u.uTepe, tepe);
+    gl.uniform1f(P.u.uPitch, pitch); gl.uniform1f(P.u.uTan, tanYari);
+    gl.bindBuffer(gl.ARRAY_BUFFER, R.gBuf);
+    gl.enableVertexAttribArray(P.a.aPos);
+    gl.vertexAttribPointer(P.a.aPos, 2, gl.FLOAT, false, 8, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
   };
   R.varlikBitir = function () { R.gl.disableVertexAttribArray(R.pV.a.aNorm); };
 
