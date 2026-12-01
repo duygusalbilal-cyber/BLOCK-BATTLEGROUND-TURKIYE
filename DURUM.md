@@ -85,7 +85,7 @@ Simgeler: ✅ çalışıyor · ⚠️ kısmen / basitleştirilmiş · ❌ yok
 |---|---|---|
 | Solo / İkili / Takım | ✅ | **Botlarla, çevrimdışı** |
 | Güvenli bölge, ikmal, canlandırma | ✅ | PUBG'deki gibi 8 aşamalı bölge; süre haritaya göre ölçeklenir |
-| Haritaya göre süre ve boyut | ✅ | İlçe: 192 m, ~10 dk, 32 oyuncu · Orta il: 256 m, ~15 dk, 48 oyuncu · Büyük il (İstanbul, Ankara, İzmir…): 320 m, ~20 dk, 60 oyuncu |
+| Haritaya göre süre ve boyut | ✅ | İlçe: 448×448 m, ~15 dk, 40 oyuncu · Orta il: 576×576 m, ~22 dk, 52 oyuncu · Büyük il (İstanbul, Ankara, İzmir…): 768×768 m, ~28 dk, 64 oyuncu. Parçalar görüş mesafesine göre akışla yüklenir |
 | Uçaktan atlama | ✅ | Uçak haritayı rastgele bir rotada geçer; oyuncu istediği anda atlar, takım arkadaşları birlikte atlar, botlar rota boyunca dağılır |
 | 100 oyunculu gerçek çok oyunculu | ❌ | Maç başına haritaya göre 32–60 katılımcı (1 oyuncu + botlar) |
 | Eşleştirme, özel oda, arkadaş, klan, sesli sohbet | ❌ | |

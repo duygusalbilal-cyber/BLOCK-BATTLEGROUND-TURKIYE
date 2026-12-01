@@ -48,7 +48,7 @@
       // Parçaları küçük gruplar hâlinde oluştur: büyük haritada ekran donmaz, ilerleme gösterilir
       const adim = () => {
         const son = performance.now() + 45;
-        while (i < P.length && performance.now() < son) { const p = P[i++]; const m = D.parcaAgi(p); BB.R.parcaYukle(p, m.o, m.t); p.kirli = false; }
+        while (i < P.length && performance.now() < son) { const p = P[i++]; p.kirli = true; } // parçalar oyuncunun çevresinde akışla oluşturulur
         BB.Arayuz.yukleniyor(kayit.tamAd + ' haritası oluşturuluyor… %' + Math.round(i / P.length * 100) + '\n' + olcu.tip + ' · ' + olcu.S + '×' + olcu.S + ' m · ~' + olcu.dk + ' dk · ' + olcu.oyuncu + ' oyuncu');
         if (i < P.length) setTimeout(adim, 0);
         else { O.uretimSuresi = Math.round(performance.now() - t0); O.kur(kayit, mod, takimBoyu); }
@@ -73,7 +73,7 @@
     if (mod === 'br') {
       // Uçak rotası: haritayı rastgele bir hat boyunca geçer (PUBG gibi)
       const ua = r() * 6.28, um = S * 0.6, ucx = S / 2 + (r() - 0.5) * S * 0.3, ucz = S / 2 + (r() - 0.5) * S * 0.3;
-      O.ucak = { x0: ucx - Math.cos(ua) * um, z0: ucz - Math.sin(ua) * um, x1: ucx + Math.cos(ua) * um, z1: ucz + Math.sin(ua) * um, t: 0, sure: (2 * um) / 13, y: D.H + 40, yaw: Math.atan2(-Math.cos(ua), -Math.sin(ua)) };
+      O.ucak = { x0: ucx - Math.cos(ua) * um, z0: ucz - Math.sin(ua) * um, x1: ucx + Math.cos(ua) * um, z1: ucz + Math.sin(ua) * um, t: 0, sure: (2 * um) / 22, y: D.H + 40, yaw: Math.atan2(-Math.cos(ua), -Math.sin(ua)) };
       O.ucak.x = O.ucak.x0; O.ucak.z = O.ucak.z0;
       p.ucakta = true; p.x = O.ucak.x; p.z = O.ucak.z; p.y = O.ucak.y; p.pitch = -0.3; p.yaw = O.ucak.yaw;
       // Takımlar
@@ -529,7 +529,7 @@
         if (gorur(b, o)) { en = o; enD = d; }
       }
     }
-    if (en !== b.dusman) b.tepki = 0.6 + r() * 0.9 + (enD > 40 ? 0.5 : 0);
+    if (en !== b.dusman) b.tepki = 0.9 + r() * 1.2 + (enD > 40 ? 0.8 : 0) + (O.zaman < 150 ? 0.6 : 0);
     b.dusman = en; b.dusmanD = enD;
     if (en) { b.nokta = null; if (r() < 0.15) b.strafe = -b.strafe; return; }
     // yere düşmüş takım arkadaşı
@@ -758,10 +758,25 @@
       }
     }
     // değişen parçaları yeniden oluştur
-    let n = 0;
-    for (const pc of O.dunya.parcalar) if (pc.kirli && n < 3) { const m = O.dunya.parcaAgi(pc); BB.R.parcaYukle(pc, m.o, m.t); pc.kirli = false; n++; }
+    parcaAkisi();
   };
 
+  // Parça akışı: yalnızca görüş mesafesindeki parçalar oluşturulur, uzaktakiler bellekten atılır (büyük haritalar için)
+  function parcaAkisi() {
+    const D = O.dunya, p = O.oyuncu, R = (O.gorusUzak || 160) + 24, sil = R + 96;
+    const cx = p.ucakta && O.ucak ? O.ucak.x : p.x, cz = p.ucakta && O.ucak ? O.ucak.z : p.z;
+    const bekleyen = [];
+    for (const pc of D.parcalar) {
+      const dx = Math.max(0, Math.abs(cx - (pc.cx * 16 + 8)) - 8), dz = Math.max(0, Math.abs(cz - (pc.cz * 16 + 8)) - 8), d = Math.hypot(dx, dz);
+      if (d > sil) { if (pc.vbO) { BB.R.parcaSil(pc); pc.kirli = true; } continue; }
+      if (pc.kirli && d <= R) bekleyen.push([d, pc]);
+    }
+    if (!bekleyen.length) return;
+    bekleyen.sort((a, b) => a[0] - b[0]);
+    const butce = performance.now() + (O.zaman < 3 ? 40 : 7);
+    for (const [, pc] of bekleyen) { const m = D.parcaAgi(pc); BB.R.parcaYukle(pc, m.o, m.t); pc.kirli = false; if (performance.now() > butce) break; }
+  }
+  O.parcaAkisi = parcaAkisi;
   // Hızlı mesajlar (mikrofonsuz takım iletişimi)
   O.mesajGonder = function (anahtar) {
     const p = O.oyuncu;
@@ -787,7 +802,7 @@
     const U = O.ucak; if (!o.ucakta) return;
     o.ucakta = false; o.parasut = true; o.vy = 0;
     o.x = BB.clamp(U.x + (Math.random() - 0.5) * 3, 2, O.dunya.S - 2); o.z = BB.clamp(U.z + (Math.random() - 0.5) * 3, 2, O.dunya.S - 2); o.y = U.y - 3;
-    if (o.bot) o.silahAlZaman = O.zaman + (o.takim === 0 ? 2 : 20 + O.r() * 40);
+    if (o.bot) o.silahAlZaman = O.zaman + (o.takim === 0 ? 2 : 35 + O.r() * 70);
     if (o === O.oyuncu) {
       o.pitch = -0.75; o.kamY = o.y + 1.62; BB.Ses.motor(null); BB.Arayuz.istem(null);
       BB.Arayuz.toast('Atladın! İnmek istediğin yere doğru süzül');
@@ -828,7 +843,7 @@
   }
   function aracYerlestir(r) {
     const D = O.dunya, S = D.S; let kara = 0, su = 0;
-    const karaHedef = Math.min(26, Math.round(10 * D.af)), suHedef = D.af > 2 ? 5 : 3;
+    const karaHedef = Math.min(70, Math.round(5 * D.af)), suHedef = D.af > 8 ? 8 : D.af > 2 ? 5 : 3;
     for (let t = 0; t < 3000 && (kara < karaHedef || su < suHedef); t++) {
       const x = 5 + Math.floor(r() * (S - 10)), z = 5 + Math.floor(r() * (S - 10)), g = D.ust[z * S + x];
       if (D.al(x, g, z) === B.SU) {
@@ -1331,7 +1346,7 @@
     const gk = gokRengi();
     Rs.vp = vp; Rs.eye = [ex, ey, ez]; Rs.sis = gk.c; Rs.isik = gk.isik;
     const uzak = p.ucakta ? Math.max(190, Q.gorus) : p.parasut ? Math.max(130, Q.gorus) : Q.gorus * (1 - 0.2 * BB.Perf.dengeSeviye) * (O.havaAktif ? HAVA_K[O.hava] : 1);
-    Rs.sisUzak = uzak; Rs.sisYakin = uzak * 0.45;
+    Rs.sisUzak = uzak; Rs.sisYakin = uzak * 0.45; O.gorusUzak = uzak;
     gl.clearColor(gk.c[0], gk.c[1], gk.c[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     BB.R.gokyuzu(gk.c, [gk.c[0] * 0.55, gk.c[1] * 0.72, Math.min(1, gk.c[2] * 1.02)], Math.asin(BB.clamp(d[1], -1, 1)), Math.tan(fov / 2));
@@ -1344,7 +1359,7 @@
       const x0 = pc.cx * 16, z0 = pc.cz * 16;
       const dx = Math.max(0, Math.abs(p.x - (x0 + 8)) - 8), dz = Math.max(0, Math.abs(p.z - (z0 + 8)) - 8);
       const dd = Math.hypot(dx, dz);
-      if (dd > uzak + 4) continue;
+      if (dd > uzak + 4 || !pc.vbO) continue;
       if (!koni.kutu(x0, 0, z0, x0 + 16, D.H, z0 + 16)) continue;
       BB.R.parcaCiz(pc.vbO, pc.nO);
       if (pc.nT) gorunen.push([dd, pc]);

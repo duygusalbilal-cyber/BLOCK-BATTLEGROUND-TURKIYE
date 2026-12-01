@@ -123,7 +123,7 @@
     geri.onclick = () => bolgeSec(BB.IL[il[0]].bolge);
     L.appendChild(geri);
     L.appendChild(kart(il[0], il[1] + ' (il merkezi)', il[3], il[0] === A.il && !A.ilce, '', () => haritaSec(il[0])));
-    for (const x of BB.ILCELER[il[0]]) L.appendChild(kart(il[0], x[0], 'Küçük harita · ~10 dk · 32 oyuncu — ' + x[2], il[0] === A.il && A.ilce === x[0], '', () => haritaSec(il[0], x[0])));
+    for (const x of BB.ILCELER[il[0]]) L.appendChild(kart(il[0], x[0], 'Küçük harita · ~15 dk · 40 oyuncu — ' + x[2], il[0] === A.il && A.ilce === x[0], '', () => haritaSec(il[0], x[0])));
   }
   function bolgeSec(b) {
     aktifBolge = b;

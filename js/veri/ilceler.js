@@ -82,9 +82,10 @@ BB.ILCE_SAYISI = Object.values(BB.ILCELER).reduce((t, l) => t + l.length, 0);
 // Harita ölçüsü (PUBG'deki gibi haritaya göre boyut, süre ve oyuncu sayısı)
 BB.BUYUK_IL = [34, 6, 35, 42, 25, 58, 16, 7, 1, 27, 21, 65, 38, 33, 61, 55];
 BB.haritaOlcu = function (kayit) {
-  if (kayit.il[4]) return { S: 192, dk: 10, oyuncu: 32, tip: 'Küçük harita' };
-  if (BB.BUYUK_IL.includes(kayit.il[0])) return { S: 320, dk: 20, oyuncu: 60, tip: 'Büyük harita' };
-  return { S: 256, dk: 15, oyuncu: 48, tip: 'Orta harita' };
+  // 1 birim = 1 m. PUBG Mobile ölçeğine yakın: Livik ~2 km, Sanhok ~4 km (tarayıcı/telefon sınırları içinde)
+  if (kayit.il[4]) return { S: 448, dk: 15, oyuncu: 40, tip: 'Küçük harita' };
+  if (BB.BUYUK_IL.includes(kayit.il[0])) return { S: 768, dk: 28, oyuncu: 64, tip: 'Büyük harita' };
+  return { S: 576, dk: 22, oyuncu: 52, tip: 'Orta harita' };
 };
 // Harita anahtarı: il merkezi için yalnızca plaka, ilçe için plaka + ilçe adı
 BB.haritaBul = function (plaka, ilce) {
